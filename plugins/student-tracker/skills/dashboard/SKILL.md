@@ -1,7 +1,7 @@
 ---
 name: dashboard
-description: Opens the Cycle's dashboard ("תפתח דשבורד").
-argument-hint: ""
+description: Opens the Cycle's dashboard ("תפתח דשבורד"); with "update", republishes it from the plugin after an update.
+argument-hint: "[update]"
 allowed-tools: Agent, ArtifactData, Bash(student-tracker-store *), Bash(date *)
 model: haiku
 disable-model-invocation: true
@@ -15,4 +15,4 @@ The `student-tracker:tracker` skill's instructions, loaded here (don't call the 
 
 Follow them for this request:
 
-תפתח דשבורד $ARGUMENTS
+תפתח דשבורד $ARGUMENTS (`update` here means: תעדכן את הדשבורד)

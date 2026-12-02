@@ -112,7 +112,9 @@ export function openSnapshot(dir, versions = new Map(), reads = null) {
   return {
     ...docs,
     get(docPath) {
-      return written.has(docPath) || covered(getRead(docPath), listRead(collectionOf(docPath))) ? docs.get(docPath) : null;
+      // A document a query of its collection fetched was read too (an Entry left at `writing`).
+      const queried = reads && base(docPath) && [...reads].some((k) => k.startsWith(`query ${collectionOf(docPath)} `));
+      return written.has(docPath) || queried || covered(getRead(docPath), listRead(collectionOf(docPath))) ? docs.get(docPath) : null;
     },
     list(collection) {
       return covered(listRead(collection)) ? docs.list(collection) : [];
@@ -125,12 +127,8 @@ export function openSnapshot(dir, versions = new Map(), reads = null) {
       return [...missing.values()];
     },
     batch(writes) {
-      for (const w of writes) {
-        const current = read(w.path);
-        if (w.op !== 'create' && current && current.version === undefined) {
-          throw new StoreError(`no version for ${w.path} in the versions list: copy it from the read's result`);
-        }
-      }
+      const unpinned = writes.filter((w) => w.op !== 'create' && read(w.path) && read(w.path).version === undefined).map((w) => w.path);
+      if (unpinned.length) throw new StoreError(`no version in the versions list for: ${unpinned.join(', ')}. Add each one's line from its read's result, then plan again`);
       const before = writes.map((w) => read(w.path));
       const applied = docs.batch(writes);
       steps.push(writes.map((w, i) => ({ path: w.path, before: before[i] && { version: before[i].version }, after: read(w.path) })));

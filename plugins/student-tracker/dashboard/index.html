@@ -1,240 +1,164 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- No title tag: setup publishes with title "מעקב חניכים · <Cycle>", which the title lookup relies on. -->
 <!-- Source of index.html. Edit this and derive.mjs, then run `npm run build`. -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
-/* Layout: one centred column; the circles are the page. Calm greens around loud Talk colours. */
+/* Two views in one column: the team (one card per Trainee) and one Trainee's page. Quiet paper
+   and ink; colour is spent only on what it measures: days since a Talk, a Rating, a Status. */
 :root {
   --bg: #f2f3ef; --surface: #ffffff; --fg: #1b201c; --muted: #5d665e; --line: #d3d8cd;
-  --concern: #b3261e;
-  --surface-2: #e8eae3; --accent: #2d5b4e;
-  --good: #2f8a4a; --watch: #b97c06;
-  --r0: #d6d9d1; --r0-ink: #7a8079;
+  --concern: #b3261e; --surface-2: #e8eae3; --accent: #2d5b4e; --accent-ink: #ffffff;
+  --good: #2f8a4a; --watch: #9a6700; --personal: #f3ead8; --personal-ink: #6b4e16;
   --r1: #6b0e17; --r2: #c43a2c; --r3: #e6a21a; --r4: #7dc142; --r5: #10bf4c;
-  --r1-ink: #ffffff; --r2-ink: #ffffff; --r3-ink: #2a1f05; --r4-ink: #13240a; --r5-ink: #ffffff;
+  --r1-ink: #ffffff; --r2-ink: #ffffff; --r3-ink: #2a1f05; --r4-ink: #13240a; --r5-ink: #062410;
   --shadow: 0 1px 2px rgb(20 30 20 / .06), 0 4px 16px rgb(20 30 20 / .06);
-  /* Charts (ticket 08): Trainee blue, team gray, decline red. */
-  --s1: #2a78d6; --down: #e34948; --cmp: #898781; --grid: #e3e6de; --axis: #c3c8bc; --accent-ink: #ffffff;
-  --display: "Secular One", "IBM Plex Sans Hebrew", system-ui, sans-serif;
-  --body: "IBM Plex Sans Hebrew", "Segoe UI", Arial, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --body: "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew", Arial, system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #111412; --surface: #191d1a; --fg: #e5e9e2; --muted: #98a198; --line: #303730;
-    --concern: #f06a5f;
-    --surface-2: #222723; --accent: #82bba7;
-    --good: #5cc27a; --watch: #e2ad45;
-    --r0: #343a35; --r0-ink: #8c958c;
+    --concern: #f06a5f; --surface-2: #222723; --accent: #82bba7; --accent-ink: #0d1a15;
+    --good: #5cc27a; --watch: #e2ad45; --personal: #33290f; --personal-ink: #e9cf95;
     --r1: #8c1d27; --r2: #d24a3b; --r3: #e9a925; --r4: #7fc64a; --r5: #1fd660;
-    --r1-ink: #ffffff; --r2-ink: #ffffff; --r3-ink: #241a03; --r4-ink: #10200a; --r5-ink: #062410;
+    --r3-ink: #241a03; --r4-ink: #10200a;
     --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .25);
-    --s1: #3987e5; --down: #e66767; --cmp: #898781; --grid: #2a2f2b; --axis: #3a403b; --accent-ink: #0d1a15;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #111412; --surface: #191d1a; --fg: #e5e9e2; --muted: #98a198; --line: #303730;
-  --concern: #f06a5f;
-  --surface-2: #222723; --accent: #82bba7;
-  --good: #5cc27a; --watch: #e2ad45;
-  --r0: #343a35; --r0-ink: #8c958c;
+  --concern: #f06a5f; --surface-2: #222723; --accent: #82bba7; --accent-ink: #0d1a15;
+  --good: #5cc27a; --watch: #e2ad45; --personal: #33290f; --personal-ink: #e9cf95;
   --r1: #8c1d27; --r2: #d24a3b; --r3: #e9a925; --r4: #7fc64a; --r5: #1fd660;
-  --r1-ink: #ffffff; --r2-ink: #ffffff; --r3-ink: #241a03; --r4-ink: #10200a; --r5-ink: #062410;
+  --r3-ink: #241a03; --r4-ink: #10200a;
   --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .25);
-  --s1: #3987e5; --down: #e66767; --cmp: #898781; --grid: #2a2f2b; --axis: #3a403b; --accent-ink: #0d1a15;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
-  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5;
-  padding-block: 32px 48px;
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-block: 28px 96px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.15; margin: 0; text-wrap: balance; }
-.page { display: grid; gap: 28px; justify-items: center; text-align: center; max-width: 900px; margin-inline: auto; }
-.head { display: grid; gap: 6px; justify-items: center; }
-.sub { color: var(--muted); font-size: .9rem; }
-.scale { display: grid; gap: 4px; width: min(420px, 100%); }
-.scale .bar { height: 10px; border-radius: 5px; }
-.scale .ticks { position: relative; height: 1.2em; font-size: .75rem; color: var(--muted); font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.scale .ticks span { position: absolute; transform: translateX(50%); white-space: nowrap; }
-.ring {
-  /* Circle size: three fit a row on a 400px phone, five or six on a laptop. */
-  --d: clamp(92px, 26vw, 136px);
-  list-style: none; margin: 0; padding: 8px 0; width: 100%;
-  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: clamp(12px, 3vw, 26px);
-}
-.ring > li { display: contents; }
-.c {
-  flex: none; width: var(--d); height: var(--d); border-radius: 50%; border: 0; cursor: pointer; font: inherit;
-  display: grid; place-content: center; justify-items: center; gap: 2px; padding: 10px;
-  box-shadow: var(--shadow); position: relative; transition: transform .15s ease;
-}
-.c:hover { transform: scale(1.05); }
-@media (prefers-reduced-motion: reduce) { .c { transition: none; } .c:hover { transform: none; } }
-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.c b { font-family: var(--display); font-weight: 400; font-size: clamp(1rem, 3.6vw, 1.3rem); line-height: 1.1; overflow-wrap: anywhere; }
-.c span { font-size: .8rem; opacity: .92; }
-.c .n { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; }
-.c .ev { position: absolute; inset-block-start: 4px; left: 50%; transform: translateX(-50%); font-family: var(--body); font-style: normal; font-size: .66rem; font-weight: 700; background: var(--surface); color: var(--concern); padding: 0 6px; border-radius: 3px; white-space: nowrap; }
-.left { font-size: .82rem; color: var(--muted); margin: 0; }
-.note { color: var(--muted); max-width: 46ch; margin: 0; }
-/* An archived Cycle: read-only, frozen on the day it was archived. */
-.archived { display: flex; gap: 6px 10px; flex-wrap: wrap; justify-content: center; align-items: baseline; margin: 0; padding: 10px 16px; border: 1px dashed var(--muted); border-radius: 8px; background: var(--surface-2); color: var(--muted); font-size: .88rem; text-align: center; }
-.archived b { color: var(--fg); font-weight: 600; }
-.file > .archived { grid-column: 1 / -1; }
-
-/* Shared atoms: Rating squares, Status pill, tags (as in the prototype). */
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1 { font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 700; line-height: 1.15; text-wrap: balance; }
+h2 { font-size: 1.05rem; font-weight: 700; }
+h3 { font-size: .95rem; font-weight: 600; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+summary { cursor: pointer; }
+.page { display: grid; gap: 24px; max-width: 1040px; margin-inline: auto; }
+.page.one { max-width: 820px; }
+.page > *, .sec > *, .panel > * { min-width: 0; }
+.page p, .page li { overflow-wrap: anywhere; }
+.note { color: var(--muted); max-width: 46ch; }
 .muted { color: var(--muted); }
 .small { font-size: .82rem; }
-.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.rc { display: inline-grid; place-items: center; width: 30px; height: 26px; border-radius: 4px; font-family: var(--mono); font-weight: 600; font-size: .85rem; position: relative; flex: none; }
-.rc.r0 { background: var(--r0); color: var(--r0-ink); }
+.num { font-variant-numeric: tabular-nums; }
+/* An archived Cycle: read-only, frozen on the day it was archived. */
+.archived { display: flex; gap: 6px 10px; flex-wrap: wrap; align-items: baseline; padding: 10px 16px; border: 1px dashed var(--muted); border-radius: 8px; background: var(--surface-2); color: var(--muted); font-size: .88rem; }
+.archived b { color: var(--fg); font-weight: 600; }
+
+/* Atoms */
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+.pill.good { color: var(--good); } .pill.watch { color: var(--watch); } .pill.concern { color: var(--concern); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; background: currentColor; }
+.evtag { font-size: .72rem; font-weight: 700; color: var(--concern); box-shadow: inset 0 0 0 1px currentColor; padding: 1px 7px; border-radius: 3px; white-space: nowrap; }
+.tag { font-size: .72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; white-space: nowrap; }
+.days { font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+.own { background: var(--personal); color: var(--personal-ink); border-radius: 3px; padding: 0 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.own-tag { font-size: .68rem; font-weight: 700; color: var(--personal-ink); background: var(--personal); border-radius: 3px; padding: 0 5px; margin-inline-end: 5px; white-space: nowrap; }
+.redact { background: var(--surface-2); color: var(--muted); border-radius: 3px; padding: 0 4px; font-size: .9em; white-space: nowrap; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; display: grid; gap: 8px; align-content: start; }
+.bul { padding-inline-start: 18px; display: grid; gap: 5px; }
+.sec { display: grid; gap: 10px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+
+/* Team home */
+.home-head { display: grid; gap: 4px; }
+.week { display: grid; gap: 10px; }
+.week .count { font-size: 1.05rem; font-weight: 700; }
+.roll { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.roll a { display: inline-flex; gap: 5px; align-items: center; text-decoration: none; border-radius: 999px; padding: 2px 11px; font-size: .86rem; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
+.roll a.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.team { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.tc { display: grid; gap: 8px; align-content: start; height: 100%; text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-inline-start: 6px solid var(--talk); border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow); }
+.tc:hover { border-color: var(--accent); border-inline-start-color: var(--talk); }
+.tc .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tc .who { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.tc .who b { font-size: 1.15rem; }
+.tc .snap { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tc .pat { font-size: .86rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tc .foot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-block-start: auto; }
+.gone { font-size: .82rem; color: var(--muted); }
+
+/* Trainee page */
+.switch { display: flex; gap: 6px; overflow-x: auto; padding-block-end: 6px; list-style: none; padding-inline: 0; }
+.switch a { flex: none; display: inline-flex; gap: 6px; align-items: center; text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: .86rem; white-space: nowrap; }
+.switch a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.switch a.home { font-weight: 700; color: var(--accent); }
+.switch i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.hdr { display: grid; gap: 8px; }
+.hdr .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.snap-text { font-size: 1.08rem; max-width: 68ch; }
+.next { list-style: none; padding: 0; display: grid; gap: 10px; }
+.next li { display: grid; gap: 2px; border-inline-start: 3px solid var(--accent); padding-inline-start: 12px; }
+.next .goal { font-weight: 700; }
+.next .ask { font-size: 1.02rem; }
+.check { list-style: none; padding: 0; display: grid; gap: 6px; }
+.check li { display: flex; gap: 8px; align-items: baseline; }
+.check li::before { content: ""; width: 11px; height: 11px; border: 1.5px solid var(--muted); border-radius: 3px; flex: none; transform: translateY(1px); }
+.mind { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.mind .warn { color: var(--concern); font-weight: 600; }
+.sum { display: grid; gap: 2px; }
+.stage { display: grid; gap: 6px; padding-block: 10px; border-top: 1px solid var(--line); }
+.stage:first-of-type { border-top: 0; padding-block-start: 0; }
+.stage .st { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.stage .st b { font-size: .98rem; }
+.sks { display: flex; flex-wrap: wrap; gap: 6px 8px; list-style: none; padding: 0; }
+.sk { display: inline-flex; gap: 7px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px 3px 3px; font-size: .88rem; background: var(--bg); }
+[dir="rtl"] .sk { padding: 3px 3px 3px 9px; }
+.sk.stale { opacity: .6; }
+.rc { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; font-weight: 700; font-size: .85rem; flex: none; }
 .rc.r1 { background: var(--r1); color: var(--r1-ink); } .rc.r2 { background: var(--r2); color: var(--r2-ink); }
 .rc.r3 { background: var(--r3); color: var(--r3-ink); } .rc.r4 { background: var(--r4); color: var(--r4-ink); }
 .rc.r5 { background: var(--r5); color: var(--r5-ink); }
-.rc .tr { position: absolute; inset-block-start: -7px; inset-inline-start: -5px; font-style: normal; font-size: .7rem; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 50%; width: 15px; height: 15px; display: grid; place-items: center; line-height: 1; }
-.rc.stale { opacity: .38; }
-.rc.thin { background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / .38) 4px 6px); }
-.rc.cmd::after { content: ""; position: absolute; inset-block-end: 2px; inset-inline-end: 2px; width: 6px; height: 6px; border-radius: 1px; background: currentColor; }
-.rc.key { width: 22px; height: 20px; }
-.pill { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
-.pill.good { color: var(--good); } .pill.watch { color: var(--watch); } .pill.concern { color: var(--concern); }
-.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; background: currentColor; }
-.evtag { font-size: .72rem; font-weight: 700; background: var(--surface); color: var(--concern); padding: 1px 7px; border-radius: 3px; white-space: nowrap; }
-.assess { font-family: var(--body); font-size: .72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; font-weight: 400; }
-.redact { background: var(--surface-2); color: var(--muted); border-radius: 3px; padding: 0 4px; font-size: .9em; white-space: nowrap; }
-.legend { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; font-size: .8rem; color: var(--muted); }
-.legend span { display: inline-flex; gap: 6px; align-items: center; }
-
-/* Trainee window: a sheet over the circles, header in the circle's colour. */
-.win-bg { position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / .5); display: grid; justify-items: center; align-items: start; overflow-y: auto; overscroll-behavior: contain;
-  padding: calc(28px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 100px max(12px, env(safe-area-inset-left, 0px)); }
-.win { background: var(--bg); width: min(760px, 100%); border-radius: 12px; box-shadow: var(--shadow); display: grid; gap: 20px; padding: 0 0 22px; overflow: hidden; text-align: start; }
-.win > .top { padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.win > .top .who { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.win > .top .acts { display: inline-flex; gap: 8px; }
-.win > section { padding-inline: 22px; display: grid; gap: 8px; }
-.win h2 { font-family: var(--display); font-weight: 400; font-size: 1.05rem; margin: 0; }
-.win p { margin: 0; max-width: 65ch; }
-.btn { background: rgb(255 255 255 / .85); color: #1b201c; border: 0; border-radius: 6px; padding: 4px 12px; cursor: pointer; font: inherit; }
-.btn.plain { background: var(--surface-2); color: var(--fg); }
-.sk { display: grid; gap: 10px; }
-.sk .st { display: grid; gap: 4px; }
-.sk .row { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.sk .one { display: inline-flex; gap: 6px; align-items: center; font-size: .86rem; }
-.info { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
-.info dt { color: var(--muted); font-size: .86rem; }
-.info dd { margin: 0; min-width: 0; }
-.q { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.q li { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: grid; gap: 2px; }
-.q .src { font-size: .74rem; color: var(--muted); }
-body.locked { overflow: hidden; }
-
-/* Trainee file (prototype variant C): side list by Status, then the file. */
-.file { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; align-items: start; max-width: 1240px; margin-inline: auto; text-align: start; padding-block-start: 0; }
-.file h1, .file h2, .file h3 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.2; }
-.file h1 { font-size: 1.7rem; } .file h2 { font-size: 1.2rem; } .file h3 { font-size: 1.02rem; }
-.file p { margin: 0; }
-.file a { color: inherit; }
-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.f-nav { position: sticky; top: calc(12px + env(safe-area-inset-top, 0px)); display: grid; gap: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
-.f-nav .cyc { display: grid; gap: 2px; }
-.f-list { display: grid; gap: 2px; list-style: none; margin: 0; padding: 0; }
-.f-list h3 { font-family: var(--body) !important; font-weight: 600 !important; font-size: .8rem !important; color: var(--muted); margin-block: 8px 2px !important; }
-.f-item { display: flex; gap: 8px; align-items: center; justify-content: space-between; border-radius: 6px; padding: 6px 10px; text-decoration: none; white-space: nowrap; }
-.f-item:hover { background: var(--surface-2); }
-.f-item[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
-.f-item[aria-current="page"] .evtag { box-shadow: none; }
-.f-item .nm { display: inline-flex; gap: 7px; align-items: center; font-weight: 600; min-width: 0; }
-.f-item.gone { opacity: .62; }
-.f-item.home { font-weight: 600; color: var(--accent); }
-.dot.concern { color: var(--concern); } .dot.watch { color: var(--watch); } .dot.good { color: var(--good); } .dot.none, .dot.left { color: var(--r0); }
-.days { font-size: .8rem; font-weight: 600; padding: 1px 7px; border-radius: 4px; white-space: nowrap; }
-.file .evtag { box-shadow: inset 0 0 0 1px currentColor; }
-@media (max-width: 820px) {
-  .file { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .f-nav { position: static; max-height: none; overflow: visible; }
-  .f-list { display: flex; overflow-x: auto; gap: 6px; padding-block-end: 6px; }
-  .f-list .gh { display: none; }
-  .f-item { flex: none; border: 1px solid var(--line); }
-}
-.f-main { display: grid; gap: 28px; min-width: 0; }
-.f-hdr { display: grid; gap: 8px; }
-.f-hdr .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.f-snap { font-size: 1.05rem; max-width: 70ch; margin-block-start: 4px !important; }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; display: grid; gap: 8px; align-content: start; }
-.sec { display: grid; gap: 12px; }
-.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-@media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
-.bul { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; }
-.G-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.G-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 2px; align-content: start; }
-.G-tile .lbl { font-size: .82rem; color: var(--muted); }
-.G-tile .val { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 1.9rem; font-weight: 600; line-height: 1.15; }
-.G-tile .val small { font-family: var(--body); font-size: .82rem; font-weight: 400; color: var(--muted); }
-.G-tile .delta { font-size: .82rem; color: var(--muted); }
-.G-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
-.G-key span { display: inline-flex; gap: 6px; align-items: center; }
-.G-key i { display: inline-block; width: 18px; height: 2px; border-radius: 1px; }
-.G-mult { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-.G-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 6px; display: grid; gap: 2px; min-width: 0; }
-.G-panel .t { display: flex; justify-content: space-between; gap: 8px; font-size: .88rem; font-weight: 600; flex-wrap: wrap; }
-.G-panel .t .v { font-weight: 500; color: var(--muted); font-size: .8rem; }
-.lc { width: 100%; height: auto; display: block; touch-action: pan-y; }
-.G-mv .row { display: grid; grid-template-columns: minmax(0, 13em) 1fr 3.4em; gap: 10px; align-items: center; font-size: .86rem; padding: 2px 0; }
-.G-mv .track { position: relative; height: 14px; }
-.G-mv .track::before { content: ""; position: absolute; inset-block: -3px; left: 50%; width: 1px; background: var(--axis); }
-.G-mv .bar { position: absolute; inset-block: 1px; }
-.G-mv .bar.up { left: 50%; border-radius: 0 4px 4px 0; background: var(--s1); }
-.G-mv .bar.dn { right: 50%; border-radius: 4px 0 0 4px; background: var(--down); }
-.G-mv .v { font-family: var(--mono); font-size: .8rem; text-align: end; white-space: nowrap; }
-@media (max-width: 480px) { .G-mv .row { grid-template-columns: minmax(0, 1fr) 30% 3.2em; } }
-.G-tbl { overflow-x: auto; margin-block-start: 8px; }
-.G-tbl table { border-collapse: collapse; font-size: .8rem; }
-.G-tbl td, .G-tbl th { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: center; font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.G-tbl th { font-family: var(--body); font-weight: 600; }
-summary { cursor: pointer; }
-#tip { position: fixed; z-index: 60; pointer-events: none; background: var(--fg); color: var(--bg); font-size: .8rem; padding: 6px 9px; border-radius: 6px; box-shadow: var(--shadow); display: grid; gap: 1px; max-width: 240px; }
-#tip[hidden] { display: none; }
-.f-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 18px 28px; }
-.f-stage { display: grid; gap: 4px; align-content: start; }
-.f-stage h3 { display: flex; gap: 10px; align-items: baseline; }
-.f-sk { display: grid; grid-template-columns: minmax(0, 14em) 34px minmax(0, 1fr) 4.8em; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
-.f-sk .lbl { font-size: .88rem; }
-.f-sk .n { font-size: .75rem; color: var(--muted); text-align: end; }
-.hist { display: block; max-width: 100%; }
-@media (max-width: 560px) { .f-sk { grid-template-columns: minmax(0, 1fr) 34px 4.6em; } .f-sk .hist, .f-sk .nohist { display: none; } }
+.up { color: var(--good); font-weight: 700; } .down { color: var(--concern); font-weight: 700; }
+.tests { display: grid; gap: 6px; }
+.tests .row { display: grid; grid-template-columns: 3.2em minmax(0, 9em) 1fr 2.6em; gap: 10px; align-items: center; font-size: .88rem; }
+.tests .track { height: 14px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.tests .bar { height: 100%; background: var(--accent); border-radius: 4px; }
+.tests .v { font-weight: 700; text-align: end; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 2px 11px; font: inherit; font-size: .8rem; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.feed { list-style: none; margin: 0; padding: 0; display: grid; }
-.feed li { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.feed { list-style: none; padding: 0; display: grid; }
+.feed li { display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .feed li:last-child { border-bottom: 0; }
-.feed .when { font-family: var(--mono); font-size: .78rem; color: var(--muted); padding-top: 2px; }
+.feed .when { font-size: .8rem; color: var(--muted); padding-top: 2px; }
 .feed .what { min-width: 0; display: grid; gap: 3px; }
 .feed .hd { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .kind { font-size: .72rem; font-weight: 600; padding: 1px 7px; border-radius: 3px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
-.kind.status { color: var(--fg); }
+details.sec > summary h2 { display: inline; }
+details.sec > summary { margin-block-end: 2px; }
 
+.btn { background: var(--surface-2); color: var(--fg); border: 0; border-radius: 6px; padding: 4px 12px; cursor: pointer; font: inherit; }
+.btn.plain { background: var(--surface-2); color: var(--fg); }
+body.locked { overflow: hidden; }
 /* Quick add: a + in the corner opens a sheet; what is saved waits in `inbox` as a draft. */
 .fab { position: fixed; z-index: 30; left: max(20px, env(safe-area-inset-left, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   width: 58px; height: 58px; border-radius: 50%; border: 0; cursor: pointer; background: var(--accent); color: var(--accent-ink);
   font: 400 2rem/1 var(--body); display: grid; place-items: center; box-shadow: 0 2px 6px rgb(0 0 0 / .18), 0 8px 24px rgb(0 0 0 / .16); }
 .fab .badge { position: absolute; inset-block-start: -4px; inset-inline-end: -4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
-  background: var(--watch); color: #1b201c; font: 600 .75rem/22px var(--mono); }
+  background: var(--watch); color: #1b201c; font: 600 .75rem/22px var(--body); }
 body.locked .fab { display: none; }
 .add-bg { position: fixed; inset: 0; z-index: 50; background: rgb(0 0 0 / .5); display: grid; justify-items: center; align-items: end; overflow-y: auto; overscroll-behavior: contain;
   padding: calc(24px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 700px) { .add-bg { align-items: center; } }
 .add-win { background: var(--bg); width: min(560px, 100%); border-radius: 14px; box-shadow: var(--shadow); display: grid; gap: 12px; padding: 18px; text-align: start; margin: 0; }
 .add-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.add-win h2 { font-family: var(--display); font-weight: 400; font-size: 1.2rem; margin: 0; }
+.add-win h2 { font-size: 1.2rem; margin: 0; }
 .add-win textarea { width: 100%; min-height: 140px; resize: vertical; font: inherit; font-size: 16px; line-height: 1.5; color: var(--fg); background: var(--surface);
   border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .add-win textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -253,10 +177,8 @@ body.locked .fab { display: none; }
 </style>
 
 <main class="page" dir="rtl" lang="he" id="app">
-  <header class="head"><h1>מעקב חניכים</h1><p class="sub">טוען את המחזור…</p></header>
+  <header class="home-head"><h1>מעקב חניכים</h1><p class="muted">טוען את המחזור…</p></header>
 </main>
-<div id="win" dir="rtl" lang="he"></div>
-<div id="tip" dir="rtl" lang="he" hidden></div>
 <div id="add" dir="rtl" lang="he" hidden>
   <button class="fab" id="add-open" type="button" aria-label="עדכון חדש">+<span class="badge" id="add-badge" hidden></span></button>
   <div class="add-bg" id="add-sheet" hidden>
@@ -329,7 +251,7 @@ function daysSince(date, today) {
   return Math.max(0, Math.round((utc(today) - utc(date)) / 86_400_000));
 }
 
-// Main page: one circle per active Trainee, reddest first (no Talk yet first of all, then most
+// Team home order: one per active Trainee, reddest first (no Talk yet first of all, then most
 // days, then by name); Trainees who left only by name.
 function talkCircles(cards, talk, today) {
   const circles = cards.filter(isActive).map((c) => {
@@ -339,14 +261,6 @@ function talkCircles(cards, talk, today) {
   circles.sort((a, b) => (b.days ?? Infinity) - (a.days ?? Infinity) || a.name.localeCompare(b.name, 'he'));
   const left = cards.filter((c) => !isActive(c)).map((c) => c.name);
   return { circles, left };
-}
-
-// The colour bar under the title: 0 → deep red, a tick at each distinct anchor.
-function talkScale(talk) {
-  const stops = talkStops(talk);
-  const max = stops.at(-1)[0];
-  const gradient = Array.from({ length: 11 }, (_, i) => talkColor((i / 10) * max, talk).bg);
-  return { max, ticks: stops.map((s) => s[0]), gradient };
 }
 
 // A Skill's Rating on `today`, from its card entry `skill` = {a: [[date, score, author], …], n}
@@ -379,8 +293,8 @@ function shiftDate(day, days) {
   return d.toISOString().slice(0, 10);
 }
 
-// What stands in a public text where a sensitive sentence was cut out; also shown for any id
-// the page can't resolve (it never reads the sensitive records).
+// What stands in an old public text where a personal sentence was cut out (inlinePersonal puts
+// it back); also shown for any id the page can't resolve.
 const MARK = '[פרט אישי — בתיק]';
 
 const STATUS_LABELS = { good: 'במסלול', watch: 'במעקב', concern: 'דורש טיפול' };
@@ -393,189 +307,11 @@ function archiveOf(cycle) {
 }
 
 // The Talk settings a Cycle starts with, until the Commander changes them.
-const DEFAULT_TALK = { target: 10, yellow: 10, red: 14 };
-
-// The Trainee window (ticket 08): everything it shows, from the card plus `skills` (meta/skills),
-// `preset` (meta/preset, for Project names), `teams` and the Trainee's public `evidence`
-// (null while it loads). `groups` are the four Stages, then the Interpersonal group.
-function traineeWindow(card, { skills, preset, teams = [], evidence, today, talk }) {
-  const days = daysSince(card.lastTalk, today);
-  const groups = [...(skills?.groups ?? [])].sort((a, b) => a.order - b.order);
-  const rated = (ids) => ids
-    .map((id) => ({ id, rating: rating(card.skills?.[id], today) }))
-    .filter((k) => k.rating);
-  const shown = groups.map((g) => {
-    const names = Object.fromEntries(g.skills.map((k) => [k.id, k.name]));
-    const these = rated(g.skills.map((k) => k.id)).map((k) => ({ ...k, name: names[k.id] }));
-    const ids = new Set(these.map((k) => k.id));
-    return { id: g.id, name: g.name, rated: these, unrated: g.skills.filter((k) => !k.archived && !ids.has(k.id)).length };
-  });
-  // A rated Skill the framework doesn't name can't be resolved: shown, as the marker.
-  const known = new Set(groups.flatMap((g) => g.skills.map((k) => k.id)));
-  const unknown = rated(Object.keys(card.skills ?? {}).filter((id) => !known.has(id))).map((k) => ({ ...k, name: MARK }));
-  if (unknown.length) shown.push({ id: null, name: MARK, rated: unknown, unrated: 0 });
-  const project = (id) => preset?.projects?.find((p) => p.id === id)?.name ?? MARK;
-  const live = evidence ? evidence.filter((e) => e.retracted === false) : null;
-  const latest = (kind) => (live ? live.filter((e) => e.kind === kind).sort(byDayDesc)[0]?.excerpt ?? null : null);
-  return {
-    id: card.id,
-    name: card.name,
-    color: talkColor(days, talk),
-    days,
-    evalStage: card.evalStage ?? null,
-    snapshot: card.snapshot ?? null,
-    status: statusOf(card),
-    groups: shown,
-    details: {
-      lastTalk: card.lastTalk ? { date: card.lastTalk, days } : null,
-      teams: teams.filter((t) => (t.members ?? []).includes(card.id))
-        .map((t) => `${project(t.project)} · ${t.name}`)
-        .sort((a, b) => a.localeCompare(b, 'he')),
-      goal: latest('goal'),
-      background: latest('background'),
-      evidence: live ? { count: live.length, last: [...live].sort(byDayDesc)[0]?.date ?? null } : null,
-      discipline: disciplineOf(card, live),
-    },
-    next: [
-      ...(card.followups ?? []).map((f) => ({ kind: 'followup', text: f.text, date: f.date })),
-      ...(card.nextTalk?.questions ?? []).map((q) => ({ kind: 'question', text: q })),
-    ],
-  };
-}
-
-// The Trainee's Disciplinary notes (the card's, oldest first), newest first; a note's treatment
-// comes from its Evidence once that has loaded. null when there are none.
-function disciplineOf(card, live) {
-  const list = [...(card.discipline ?? [])].reverse()
-    .map((d) => ({ ...d, treatment: live?.find((e) => e.id === d.id)?.treatment ?? null }));
-  return list.length ? { count: list.length, last: list[0], list } : null;
-}
-
-const statusOf = ({ status: s }) => (s ? { value: s.value, label: STATUS_LABELS[s.value] ?? s.value, by: s.by, reason: s.reason } : null);
-
-// The Trainee file (ticket 08, level 3): everything it shows, from the card plus every card
-// (`cards`, for the side list and the team line), `skills`, `preset`, `cycle` (meta/cycle, for
-// the start date), and the Trainee's live public `evidence` and `changes` (null while loading).
-// `kind` filters the timeline. A Trainee who left is read-only: no Talk chip.
-function traineeFile(card, { cards, skills, preset, cycle, evidence, changes, today, talk, kind }) {
-  const left = isActive(card) ? null : card.left ?? { date: null };
-  const days = left ? null : daysSince(card.lastTalk, today);
-  const start = cycle?.start ?? today;
-  const groups = [...(skills?.groups ?? [])].sort((a, b) => a.order - b.order);
-  const row = (id, name) => {
-    const s = card.skills?.[id];
-    return { id, name, rating: rating(s, today), history: s?.a ?? [], n: s?.n ?? 0 };
-  };
-  const shown = groups.map((g) => {
-    const rows = g.skills.map((k) => row(k.id, k.name)).filter((k, i) => !g.skills[i].archived || k.rating);
-    return { id: g.id, name: g.name, mean: mean(rows.filter((k) => k.rating).map((k) => k.rating.score)), skills: rows };
-  });
-  const known = new Set(groups.flatMap((g) => g.skills.map((k) => k.id)));
-  const unknown = Object.keys(card.skills ?? {}).filter((id) => !known.has(id)).map((id) => row(id, MARK)).filter((k) => k.rating);
-  if (unknown.length) shown.push({ id: null, name: MARK, mean: mean(unknown.map((k) => k.rating.score)), skills: unknown });
-  const items = (k) => (card.items ?? []).filter((i) => i.kind === k).map(({ text, by }) => ({ text, by }));
-  return {
-    id: card.id,
-    name: card.name,
-    left,
-    days,
-    color: left ? null : talkColor(days, talk),
-    evalStage: card.evalStage ?? null,
-    status: statusOf(card),
-    lastTalk: card.lastTalk ?? null,
-    snapshot: card.snapshot ?? null,
-    start,
-    nav: fileNav(cards, { today, talk }),
-    growth: growth(card, { cards, skills, start, today }),
-    items: { improve: items('improve'), keep: items('keep') },
-    followups: (card.followups ?? []).map(({ text, date }) => ({ text, date })),
-    skills: shown,
-    timeline: timeline(evidence, changes, { preset, kind }),
-  };
-}
+const DEFAULT_TALK = { target: 7, yellow: 10, red: 14 };
 
 // Newest day first; on the same day, the higher id (written later) first.
 function byDayDesc(a, b) {
   return (a.date < b.date ? 1 : a.date > b.date ? -1 : 0) || b.id.localeCompare(a.id, 'en', { numeric: true });
-}
-
-// Growth and trends (ticket 08): the card's counting Assessments replayed with the Rating rule at
-// the end of each Cycle week (the last week ends today). A line value is the mean Rating over the
-// Skills rated by then, per Stage / Interpersonal group and overall; the team line is the mean of
-// the active Trainees' values (this one included when active). null = nothing rated yet.
-function growth(card, { cards, skills, start, today }) {
-  const groups = [...(skills?.groups ?? [])].sort((a, b) => a.order - b.order);
-  const weeks = cycleWeeks(start, today);
-  const ids = (g) => g.skills.map((k) => k.id);
-  const all = groups.flatMap(ids);
-  const team = cards.filter(isActive);
-  const lineOf = (c, these) => weeks.map((w) => meanAt(c, these, w.end));
-  const teamOf = (these) => {
-    const lines = team.map((c) => lineOf(c, these));
-    return weeks.map((_, i) => mean(lines.map((l) => l[i]).filter((v) => v !== null)));
-  };
-  const overall = { me: lineOf(card, all), team: teamOf(all) };
-  const then = shiftDate(today, -28);
-  const now = meanAt(card, all, today);
-  const was = meanAt(card, all, then);
-
-  // Each rated Skill's Rating today against 28 days earlier (the Trend baseline).
-  const rated = groups.flatMap((g) => g.skills.map((k) => {
-    const list = card.skills?.[k.id]?.a ?? [];
-    const r = rating(card.skills?.[k.id], today);
-    const base = ratingAt(list, then);
-    return r && { id: k.id, name: k.name, group: g.name, now: r.score, stale: r.stale, delta: base ? r.score - base.score : null };
-  })).filter(Boolean);
-  const movers = rated.filter((k) => k.delta)
-    .map(({ id, name, group, delta, now: score }) => ({ id, name, group, delta, now: score }))
-    .sort((a, b) => b.delta - a.delta);
-  const first = overall.me.findIndex((v) => v !== null);
-  const ratedIds = new Set(rated.map((k) => k.id));
-
-  return {
-    weeks,
-    // `change`: this week's value against the first week with one ("since the Cycle started").
-    groups: groups.map((g) => {
-      const me = lineOf(card, ids(g));
-      const from = me.find((v) => v !== null) ?? null;
-      const last = me.at(-1);
-      return { id: g.id, name: g.name, me, team: teamOf(ids(g)), now: last, change: from !== null && last !== null ? last - from : null };
-    }),
-    overall,
-    average: { now, delta: now !== null && was !== null ? now - was : null, team: overall.team.at(-1) },
-    moves: {
-      rose: movers.filter((m) => m.delta > 0).length,
-      fell: movers.filter((m) => m.delta < 0).length,
-      flat: rated.filter((k) => k.delta === 0).length,
-      fresh: rated.filter((k) => k.delta === null).length,
-    },
-    movers,
-    coverage: {
-      rated: rated.length,
-      // Skills in use: every one not archived, and an archived one while it still has a Rating.
-      total: groups.flatMap((g) => g.skills).filter((k) => !k.archived || ratedIds.has(k.id)).length,
-      firstWeek: first < 0 ? null : first + 1,
-      stale: rated.filter((k) => k.stale).length,
-    },
-  };
-}
-
-// The Trainee file's side list: active Trainees by Status (those needing care first, no Status
-// last), reddest first within a group as on the circles; then those who left, by name.
-function fileNav(cards, { today, talk }) {
-  const item = (c) => {
-    const left = !isActive(c);
-    const days = left ? null : daysSince(c.lastTalk, today);
-    return { id: c.id, name: c.name, evalStage: left ? null : c.evalStage ?? null, days, color: left ? null : talkColor(days, talk), left };
-  };
-  const reddest = (a, b) => (b.days ?? Infinity) - (a.days ?? Infinity) || a.name.localeCompare(b.name, 'he');
-  const active = cards.filter(isActive);
-  const status = (c) => (STATUS_LABELS[c.status?.value] ? c.status.value : 'none');
-  const groups = [
-    ...NAV_GROUPS.map(([key, label]) => ({ key, label, items: active.filter((c) => status(c) === key).map(item).sort(reddest) })),
-    { key: 'left', label: 'עזבו', items: cards.filter((c) => !isActive(c)).map(item).sort((a, b) => a.name.localeCompare(b.name, 'he')) },
-  ];
-  return groups.filter((g) => g.items.length);
 }
 
 // Evidence kinds as the Commander calls them, in the order the timeline's chips list them.
@@ -621,39 +357,184 @@ function timeline(evidence, changes, { preset, kind = 'all' }) {
 
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-const NAV_GROUPS = [['concern', 'דורשים טיפול'], ['watch', 'במעקב'], ['good', 'במסלול'], ['none', 'ללא סטטוס']];
-
 // A Trainee who has not left.
 const isActive = (c) => c.active !== false && !c.left;
+
+// ---------- The page's views ----------
+
+const numeric = (a, b) => String(a.id).localeCompare(String(b.id), 'en', { numeric: true });
+const liveOf = (list) => (list ?? []).filter((x) => x.retracted !== true);
+
+// A Mind page (Hebrew markdown: "# name", "## section", "- bullet") as [{title, bullets: [{text,
+// personal, warn}]}]. "(רגיש)" opens a personal bullet, "⚠" an open contradiction. Lines before
+// the first section (the name, "עודכן …") are dropped; a plain line under a section is a bullet.
+function mindSections(text) {
+  const out = [];
+  for (const raw of String(text ?? '').split('\n')) {
+    const line = raw.trim();
+    if (line.startsWith('## ')) { out.push({ title: line.slice(3).trim(), bullets: [] }); continue; }
+    if (!line || line.startsWith('#') || !out.length) continue;
+    let t = line.replace(/^[-*•]\s*/, '');
+    const personal = t.startsWith('(רגיש)');
+    if (personal) t = t.slice('(רגיש)'.length).trim();
+    out.at(-1).bullets.push({ text: t, personal, warn: t.startsWith('⚠') });
+  }
+  return out.filter((s) => s.bullets.length);
+}
+
+// The first recurring pattern a Mind page names, or null.
+const firstPattern = (text) => mindSections(text).find((s) => s.title.includes('דפוס'))?.bullets[0]?.text ?? null;
+
+// An Evidence excerpt as [{text, personal}]: each marker gives way to the personal sentences cut
+// out of that Evidence (`sensitive` docs with record 'evidence' and `in` = its id), in id order.
+// A marker nothing resolves stays as it is.
+function inlinePersonal(excerpt, evidenceId, sensitive) {
+  const parts = liveOf(sensitive).filter((s) => s.record === 'evidence' && s.in === evidenceId).sort(numeric);
+  const pieces = String(excerpt ?? '').split(MARK);
+  const out = [];
+  pieces.forEach((p, i) => {
+    if (p) out.push({ text: p, personal: false });
+    if (i === pieces.length - 1) return;
+    // The last marker takes every sentence still left.
+    const mine = i === pieces.length - 2 ? parts.splice(0) : parts.splice(0, 1);
+    out.push(mine.length ? { text: mine.map((m) => m.excerpt).join(' '), personal: true } : { text: MARK, personal: false });
+  });
+  return out;
+}
+
+// A card Follow-up or item whose text an old card still masks: its words from the `sensitive`
+// record of the same id. → {text, personal}.
+function unmasked(item, sensitive) {
+  if (item.text !== MARK) return { text: item.text, personal: false };
+  const found = liveOf(sensitive).find((s) => s.id === item.id && s.text);
+  return found ? { text: found.text, personal: true } : { text: MARK, personal: false };
+}
+
+// A next-Talk item "<goal> | <question> | <basis>" as {goal, question, basis}; an old plain
+// question is {question} alone.
+function nextTalkItem(line) {
+  const p = String(line).split('|').map((x) => x.trim());
+  return p.length < 2 ? { goal: null, question: p[0], basis: null } : { goal: p[0], question: p[1], basis: p.slice(2).join(' | ') || null };
+}
+
+// Which Cycle week `today` is in (1 = the first).
+const cycleWeek = (start, today) => (start && start <= today ? Math.floor(daysSince(start, today) / 7) + 1 : 1);
+
+// Team home: active Trainees by Talk urgency, each with what the card says at a glance, and
+// "שיחות השבוע": who had a Talk in the last 7 days and who did not. `minds`: {tid: page text}.
+function teamHome(cards, { talk, today, minds = {} }) {
+  const { circles, left } = talkCircles(cards, talk, today);
+  const byId = Object.fromEntries(cards.map((c) => [c.id, c]));
+  const list = circles.map((c) => {
+    const card = byId[c.id];
+    return {
+      ...c, status: statusOf(card), snapshot: card.snapshot?.text ?? null,
+      pattern: firstPattern(minds[c.id]), followups: (card.followups ?? []).length,
+    };
+  });
+  const talked = (c) => c.days !== null && c.days < 7;
+  return { cards: list, left, week: { done: list.filter(talked).length, total: list.length, missing: list.filter((c) => !talked(c)).map((c) => c.name) } };
+}
+
+// The Skills view: rated Skills only, per Stage then the Interpersonal group, each group with its
+// mean now and its change against 28 days ago (null with no baseline); a one-line summary; and
+// the Skills in use that are not rated yet.
+function skillsView(card, { skills, today }) {
+  const then = shiftDate(today, -28);
+  const groups = [...(skills?.groups ?? [])].sort((a, b) => a.order - b.order);
+  const unrated = [];
+  const shown = groups.map((g) => {
+    const rated = [];
+    for (const k of g.skills) {
+      const r = rating(card.skills?.[k.id], today);
+      if (r) rated.push({ id: k.id, name: k.name, rating: r });
+      else if (!k.archived) unrated.push(k.name);
+    }
+    const was = mean(g.skills.map((k) => ratingAt(card.skills?.[k.id]?.a ?? [], then)).filter(Boolean).map((r) => r.score));
+    const now = mean(rated.map((k) => k.rating.score));
+    return { id: g.id, name: g.name, mean: now, delta: now !== null && was !== null ? now - was : null, rated };
+  }).filter((g) => g.rated.length);
+  // A rated Skill the framework doesn't name can't be resolved: shown, as the marker.
+  const known = new Set(groups.flatMap((g) => g.skills.map((k) => k.id)));
+  const unknown = Object.keys(card.skills ?? {}).filter((id) => !known.has(id))
+    .map((id) => ({ id, name: MARK, rating: rating(card.skills[id], today) })).filter((k) => k.rating);
+  if (unknown.length) shown.push({ id: null, name: MARK, mean: mean(unknown.map((k) => k.rating.score)), delta: null, rated: unknown });
+  const all = shown.flatMap((g) => g.rated);
+  const names = (list) => list.map((k) => k.name);
+  const low = Math.min(...all.map((k) => k.rating.score));
+  const high = Math.max(...all.map((k) => k.rating.score));
+  return {
+    groups: shown,
+    unrated,
+    summary: all.length ? {
+      weakest: low <= 3 ? names(all.filter((k) => k.rating.score === low)) : [],
+      strongest: high >= 4 && high > low ? names(all.filter((k) => k.rating.score === high)) : [],
+      falling: names(all.filter((k) => k.rating.trend < 0)),
+    } : null,
+  };
+}
+
+// Scored Tests in date order, as [{id, name, score, date}].
+function testScores(evidence) {
+  return liveOf(evidence).filter((e) => e.kind === 'test' && e.score != null && e.score !== '' && Number.isFinite(Number(e.score)))
+    .map((e) => ({ id: e.id, name: e.test ?? 'תרץ', score: Number(e.score), date: e.date }))
+    .sort((a, b) => cmp(a.date, b.date) || numeric(a, b));
+}
+
+// The Trainee page: everything it shows, from the card plus `skills` (meta/skills), `preset`,
+// `teams`, the Trainee's live `evidence` and `changes` (null while loading), their `sensitive`
+// records and their Mind page text (`mind`: undefined while loading, null when there is none).
+// `kind` filters the timeline. A Trainee who left is read-only: no Talk chip.
+function traineePage(card, { skills, preset, teams = [], evidence, changes, sensitive = [], mind, today, talk, kind }) {
+  const left = isActive(card) ? null : card.left ?? { date: null };
+  const days = left ? null : daysSince(card.lastTalk, today);
+  const project = (id) => preset?.projects?.find((p) => p.id === id)?.name ?? MARK;
+  const live = evidence ? evidence.filter((e) => e.retracted === false) : null;
+  const own = (x) => ({ ...x, ...unmasked(x, sensitive) });
+  const items = (k) => (card.items ?? []).filter((i) => i.kind === k).map(own);
+  const notes = [...(card.discipline ?? [])].reverse().map((d) => ({ ...d, treatment: live?.find((e) => e.id === d.id)?.treatment ?? null }));
+  const feed = timeline(evidence, [], { preset, kind });
+  return {
+    id: card.id,
+    name: card.name,
+    left,
+    days,
+    color: left ? null : talkColor(days, talk),
+    evalStage: card.evalStage ?? null,
+    status: statusOf(card),
+    lastTalk: card.lastTalk ?? null,
+    snapshot: card.snapshot ?? null,
+    teams: teams.filter((t) => (t.members ?? []).includes(card.id)).map((t) => `${project(t.project)} · ${t.name}`).sort((a, b) => a.localeCompare(b, 'he')),
+    next: (card.nextTalk?.questions ?? []).map(nextTalkItem),
+    followups: (card.followups ?? []).map(own),
+    mind: mind == null ? mind : mindSections(mind),
+    skills: skillsView(card, { skills, today }),
+    tests: testScores(evidence),
+    items: { improve: items('improve'), keep: items('keep') },
+    discipline: notes,
+    timeline: feed && { ...feed, entries: feed.entries.map((e) => ({ ...e, parts: inlinePersonal(e.text, e.id, sensitive) })) },
+    history: changes ? timeline([], changes, {}).entries : null,
+  };
+}
+
+const statusOf = ({ status: s }) => (s ? { value: s.value, label: STATUS_LABELS[s.value] ?? s.value, by: s.by, reason: s.reason } : null);
 const mean = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 
-// The mean Rating over `ids` as of the end of `day`, or null when none is rated by then.
-function meanAt(card, ids, day) {
-  return mean(ids.map((id) => ratingAt(card.skills?.[id]?.a ?? [], day)).filter(Boolean).map((r) => r.score));
-}
-
-// Cycle weeks up to today: week w ends start + 7w − 1 days, the current one today.
-function cycleWeeks(start, today) {
-  const from = start && start <= today ? start : today;
-  const n = Math.floor(daysSince(from, today) / 7) + 1;
-  return Array.from({ length: n }, (_, i) => {
-    const end = shiftDate(from, 7 * (i + 1) - 1);
-    return { week: i + 1, end: end < today ? end : today };
-  });
-}
-
 const app = document.getElementById('app');
-const win = document.getElementById('win');
-const tip = document.getElementById('tip');
 const state = {
   ready: false, failed: false, meta: {}, settings: null, cards: [], teams: [],
-  evidence: null, evidenceFailed: false, changes: null, changesFailed: false, // the open Trainee's
-  fileKind: 'all', tableOpen: false, // the Trainee file's timeline filter and table view
+  minds: null, // {tid: Mind page text}; null while loading
+  evidence: null, evidenceFailed: false, changes: null, changesFailed: false, sensitive: null, sensitiveFailed: false, // the open Trainee's
+  kind: 'all', // the timeline's filter
+  open: { feed: true }, // which <details> are open, kept across live updates
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
-// Escaped, with the marker for a cut-out sensitive part shown as a muted chip.
+// Escaped, with a marker nothing resolved shown as a muted chip.
 const redact = (s) => esc(s).split(esc(MARK)).join(`<span class="redact">${esc(MARK)}</span>`);
+// A text the Commander alone sees in full: personal words tinted and tagged.
+const OWN = '<span class="own-tag">אישי</span>';
+const own = (x) => (x.personal ? `${OWN}<span class="own">${esc(x.text)}</span>` : redact(x.text));
 const localToday = () => new Date().toLocaleDateString('sv-SE');
 // An archived Cycle is shown as it was on the day it was archived.
 const archivedOn = () => archiveOf(state.meta.cycle)?.day ?? null;
@@ -664,390 +545,195 @@ const archivedBanner = () => (archiveOf(state.meta.cycle)
 const ddmm = (d) => esc(`${String(d).slice(8, 10)}/${String(d).slice(5, 7)}`);
 const talkOf = () => state.settings?.talk ?? DEFAULT_TALK;
 
-// `#t-…` opens that Trainee's window over the circles; `#file:t-…` their full file.
+// `#t-…` (and the older `#file:t-…`) opens that Trainee's page; anything else is the team.
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1));
-  if (h.startsWith('file:')) return { file: h.slice(5) };
-  return /^t-[a-z0-9]+$/.test(h) ? { open: h } : {};
+  const h = decodeURIComponent(location.hash.slice(1)).replace(/^file:/, '');
+  return /^t-[a-z0-9]+$/.test(h) ? h : null;
 }
 
-// Draws the page behind the window: `cls` is its layout (`page` = circles and notes, `file`).
 // An unchanged page is left alone; a redraw keeps the focused element by id.
 let shownApp = '';
 function paint(cls, html) {
-  if (cls === app.className && html === shownApp) return false;
+  if (cls === app.className && html === shownApp) return;
   const focused = app.contains(document.activeElement) ? document.activeElement.id : null;
   app.className = cls;
   app.innerHTML = html;
   shownApp = html;
   if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
-  return true;
 }
 
 function note(title, text) {
-  paint('page', `<header class="head"><h1>${esc(title)}</h1></header><p class="note">${esc(text)}</p>`);
+  paint('page', `<header class="home-head"><h1>${esc(title)}</h1></header><p class="note">${esc(text)}</p>`);
 }
-
-// A Rating square: dark red (1) → green (5), ↑/↓ Trend, faded when stale, a small square when the
-// Commander set it, hatched when it rests on one Evidence; gray "·" with no evidence.
-function square(r, name) {
-  if (!r) return '<span class="rc r0" title="אין תיעוד עדיין">·</span>';
-  const score = Number(r.score);
-  const cls = ['rc', `r${score}`, r.stale && 'stale', r.n <= 1 && 'thin', r.author === 'commander' && 'cmd'].filter(Boolean).join(' ');
-  const arrow = r.trend > 0 ? '↑' : r.trend < 0 ? '↓' : '';
-  const title = `${name}: ${score}/5 · ${r.author === 'commander' ? 'דירוג מפקד' : 'הערכת הסוכן'} · ${ddmm(r.date)} · ${r.n} תיעודים${r.stale ? ' · ישן' : ''}${arrow ? ` · ${arrow === '↑' ? 'עלה' : 'ירד'} מול לפני 4 שבועות` : ''}`;
-  return `<span class="${cls}" title="${esc(title)}" role="img" aria-label="${esc(title)}">${score}${arrow ? `<i class="tr" aria-hidden="true">${arrow}</i>` : ''}</span>`;
-}
-
-const LEGEND = `<div class="legend">
-  <span>${[1, 2, 3, 4, 5].map((v) => `<span class="rc key r${v}">${v}</span>`).join('')}</span>
-  <span><span class="rc key r0">·</span> אין תיעוד</span>
-  <span><span class="rc key r3"><i class="tr">↑</i></span> מגמה מול לפני 4 שבועות</span>
-  <span><span class="rc key r3 stale"></span> ישן (מעל 6 שבועות)</span>
-  <span><span class="rc key r3 cmd"></span> דירוג מפקד</span>
-  <span><span class="rc key r3 thin"></span> תיעוד אחד בלבד</span>
-</div>`;
 
 const pill = (s) => (s
-  ? `<span class="pill ${esc(s.value)}" title="${esc(`${s.by === 'commander' ? 'קבע המפקד' : 'הערכה'}: ${s.reason ?? ''}`)}"><span class="dot"></span>${esc(s.label)}</span>${s.by === 'commander' ? '' : ' <span class="assess">הערכה</span>'}`
-  : '<span class="muted">—</span>');
-
-function windowHtml(w) {
-  const d = w.details;
-  const skills = w.groups.map((st) => `
-      <div class="st"><span class="small muted">${esc(st.name)}</span><div class="row">
-        ${st.rated.map((k) => `<span class="one">${square(k.rating, k.name)}${esc(k.name)}</span>`).join('')}
-        ${st.unrated ? `<span class="one muted small">${st.rated.length ? '+' : ''}${st.unrated} ללא תיעוד</span>` : ''}
-      </div></div>`).join('');
-  const next = w.next.map((x) => (x.kind === 'followup'
-    ? `<li><span>${redact(x.text)}</span><span class="src">נקודה פתוחה מ-${ddmm(x.date)}</span></li>`
-    : `<li><span>${redact(x.text)}</span><span class="src">שאלה מוצעת <span class="assess">הצעה</span></span></li>`)).join('');
-  const count = state.evidenceFailed ? '<span class="muted">לא נטען</span>'
-    : d.evidence === null ? '<span class="muted">טוען…</span>'
-    : d.evidence.count ? `${d.evidence.count}, האחרון ב-${ddmm(d.evidence.last)}` : 'עוד אין';
-  return `<div class="win-bg" data-close="1"><div class="win" role="dialog" aria-modal="true" aria-labelledby="win-name">
-    <div class="top" style="background:${w.color.bg};color:${w.color.ink}">
-      <div class="who"><h1 id="win-name">${esc(w.name)}</h1>${w.evalStage ? `<span class="evtag">${esc(w.evalStage)}</span>` : ''}</div>
-      <span class="acts"><button class="btn" data-file="${esc(w.id)}" id="win-file">לתיק המלא</button><button class="btn" data-close="1" id="win-close">סגירה</button></span>
-    </div>
-    <section><h2>תמונת מצב <span class="assess">הערכה</span></h2>
-      ${w.snapshot ? `<p>${redact(w.snapshot.text)}</p>` : '<p class="muted">עוד אין תמונת מצב.</p>'}</section>
-    <section><h2>מיומנויות</h2><div class="sk">${skills}</div>${LEGEND}</section>
-    <section><h2>פרטים</h2><dl class="info">
-      <dt>סטטוס</dt><dd>${pill(w.status)}</dd>
-      <dt>תהליך הערכה</dt><dd>${w.evalStage ? esc(w.evalStage) : '—'}</dd>
-      <dt>שיחה אחרונה</dt><dd>${d.lastTalk ? `${ddmm(d.lastTalk.date)} · <bdi class="mono">${d.lastTalk.days}</bdi> ימים` : 'טרם נערכה'}</dd>
-      <dt>צוות פרויקט</dt><dd>${d.teams.length ? d.teams.map(esc).join('<br>') : '—'}</dd>
-      ${d.goal ? `<dt>שאיפות</dt><dd>${redact(d.goal)}</dd>` : ''}
-      ${d.background ? `<dt>רקע</dt><dd>${redact(d.background)}</dd>` : ''}
-      <dt>תיעודים</dt><dd>${count}</dd>
-      ${d.discipline ? `<dt>הערות משמעת</dt><dd>${d.discipline.count} · אחרונה ${ddmm(d.discipline.last.date)} · ${esc(d.discipline.last.type)} (${esc(d.discipline.last.severity)})</dd>` : ''}
-    </dl>
-    ${d.discipline ? `<ul class="q">${d.discipline.list.slice(0, 5).map((n) => `<li><span>${ddmm(n.date)} · ${esc(n.type)} (${esc(n.severity)})</span>${n.treatment ? `<span class="src">${redact(n.treatment)}</span>` : ''}</li>`).join('')}</ul>` : ''}</section>
-    <section><h2>לשיחה הבאה</h2><ul class="q">${next || '<li class="muted">אין נקודות פתוחות.</li>'}</ul></section>
-  </div></div>`;
-}
-
-// ---------- Trainee file ----------
-const f1 = (v) => (v === null || v === undefined ? '—' : v.toFixed(1));
-const signed = (v) => (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
-const rVar = (v) => `var(--r${Math.max(1, Math.min(5, Math.round(v)))})`;
-const chipOf = (days, color) => (color
-  ? `<span class="days" style="background:${color.bg};color:${color.ink}" title="ימים מאז השיחה האחרונה">${days === null ? 'טרם שיחה' : `<bdi class="mono">${days}</bdi> ימים`}</span>`
+  ? `<span class="pill ${esc(s.value)}" title="${esc(`${s.by === 'commander' ? 'קבע המפקד' : 'הערכת הסוכן'}: ${s.reason ?? ''}`)}"><span class="dot"></span>${esc(s.label)}</span>`
   : '');
-const utcOf = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+const chipOf = (days, color) => (color
+  ? `<span class="days num" style="background:${color.bg};color:${color.ink}" title="ימים מאז השיחה האחרונה">${days === null ? 'טרם שיחה' : days === 0 ? 'שיחה היום' : `${days} ימים`}</span>`
+  : '');
+const det = (id, summary, body, cls = 'sec') => `<details class="${cls}" id="d-${id}"${state.open[id] ? ' open' : ''}><summary>${summary}</summary>${body}</details>`;
 
-// A line chart on the 1–5 scale, weeks running right to left (Cycle start on the right). Its
-// series ride along in data-lc for the hover readout.
-function lineChart(series, n, { W = 300, H = 130, axis = true } = {}) {
-  const pl = 8, pr = axis ? 22 : 6, pt = 8, pb = axis ? 20 : 6, pw = W - pl - pr, ph = H - pt - pb;
-  const x = (i) => W - pr - (n > 1 ? i / (n - 1) : 0) * pw;
-  const y = (v) => pt + ((5 - v) / 4) * ph;
-  const path = (vals) => {
-    let d = '', on = false;
-    vals.forEach((v, i) => {
-      if (v === null) { on = false; return; }
-      d += `${on ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
-      on = true;
-    });
-    return d;
-  };
-  const lastOf = (vals) => { for (let i = vals.length - 1; i >= 0; i--) if (vals[i] !== null) return [i, vals[i]]; return null; };
-  const grid = axis
-    ? [1, 2, 3, 4, 5].map((v) => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${W - pr + 5}" y="${y(v) + 4}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono, monospace">${v}</text>`).join('')
-      + Array.from({ length: n }, (_, i) => i).filter((i) => i % 4 === 0).map((i) => `<text x="${x(i)}" y="${H - 5}" font-size="10" fill="var(--muted)" text-anchor="middle">ש׳ ${i + 1}</text>`).join('')
-      + `<line x1="${pl}" x2="${W - pr}" y1="${pt + ph}" y2="${pt + ph}" stroke="var(--axis)" stroke-width="1"/>`
-    : '';
-  const marks = series.map((s) => `<path d="${path(s.vals)}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).join('')
-    + series.filter((s) => s.dot).map((s) => { const l = lastOf(s.vals); return l ? `<circle cx="${x(l[0])}" cy="${y(l[1])}" r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>` : ''; }).join('')
-    // A single rated week draws no line: mark each series' point so it still shows.
-    + series.map((s) => s.vals.map((v, i) => (v !== null && s.vals[i - 1] == null && s.vals[i + 1] == null ? `<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="${s.color}"/>` : '')).join('')).join('');
-  const data = esc(JSON.stringify({ W, pl, pr, n, s: series.map((s) => ({ n: s.name, c: s.color, v: s.vals })) }));
-  const label = series.map((s) => `${s.name}: ${f1(lastOf(s.vals)?.[1])}`).join(', ');
-  return `<svg class="lc" viewBox="0 0 ${W} ${H}" direction="ltr" data-lc="${data}" role="img" aria-label="${esc(label)}">${grid}${marks}
-    <line class="xh" x1="0" x2="0" y1="${pt}" y2="${pt + ph}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/></svg>`;
-}
-
-// A Skill's history strip: each counting Assessment from the Cycle start (right) to today (left);
-// a circle for the agent's, a square for the Commander's.
-function histSvg(list, start, today, w = 160, h = 22) {
-  const s = utcOf(start), e = Math.max(utcOf(today), s + 1);
-  const x = (d) => 6 + (w - 12) * (1 - (Math.min(Math.max(utcOf(d), s), e) - s) / (e - s));
-  const y = (v) => h - 4 - (v - 1) * ((h - 8) / 4);
-  const pts = list.map(([d, v]) => [x(d).toFixed(1), y(v).toFixed(1)]);
-  return `<svg class="hist" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
-    <line x1="4" x2="${w - 4}" y1="${h - 4}" y2="${h - 4}" stroke="var(--line)" stroke-width="1"/>
-    ${pts.length > 1 ? `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="var(--muted)" stroke-width="1" opacity=".6"/>` : ''}
-    ${list.map(([, v, a], i) => (a === 'commander'
-      ? `<rect x="${pts[i][0] - 4}" y="${pts[i][1] - 4}" width="8" height="8" fill="${rVar(v)}" stroke="var(--fg)" stroke-width="1"/>`
-      : `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="4" fill="${rVar(v)}"/>`)).join('')}
-  </svg>`;
-}
-
-function growthHtml(f) {
-  const g = f.growth;
-  const n = g.weeks.length;
-  const me = (vals) => ({ name: f.name, color: 'var(--s1)', vals, dot: true });
-  const team = (vals) => ({ name: 'ממוצע הצוות', color: 'var(--cmp)', vals });
-  const { average: a, moves: m, coverage: c } = g;
-  const delta = a.delta === null ? 'אין בסיס להשוואה'
-    : `${a.delta > 0 ? '↑ ' : a.delta < 0 ? '↓ ' : ''}${signed(a.delta)} מול לפני 4 שבועות`;
-  const tiles = `<div class="G-tiles">
-      <div class="G-tile"><span class="lbl">ממוצע כל המיומנויות</span><span class="val">${f1(a.now)}</span>
-        <span class="delta">${delta} · צוות ${f1(a.team)}</span>
-        ${lineChart([team(g.overall.team), me(g.overall.me)], n, { W: 240, H: 46, axis: false })}</div>
-      <div class="G-tile"><span class="lbl">ב-4 השבועות האחרונים</span><span class="val">${m.rose} <small>עלו</small> · ${m.fell} <small>ירדו</small></span>
-        <span class="delta">${m.flat} ללא שינוי · ${m.fresh} חדשות (בלי בסיס)</span></div>
-      <div class="G-tile"><span class="lbl">מכוסות בתיעוד</span><span class="val">${c.rated}/${c.total}</span>
-        <span class="delta">${c.firstWeek ? `דירוג ראשון בשבוע ${c.firstWeek}` : 'עוד אין דירוגים'} · ${c.stale} ישנים</span></div>
-    </div>`;
-  const panels = g.groups.map((p) => `<div class="G-panel"><div class="t"><span>${esc(p.name)}</span><span class="v"><bdi class="mono">${f1(p.now)}</bdi>${p.change ? ` (<bdi class="mono">${signed(p.change)}</bdi> מתחילת המחזור)` : ''}</span></div>
-      ${lineChart([team(p.team), me(p.me)], n)}</div>`).join('');
-  const table = `<details id="g-table"${state.tableOpen ? ' open' : ''}><summary class="small muted">הצג כטבלה</summary><div class="G-tbl"><table>
-      <thead><tr><th>שבוע</th>${g.groups.map((p) => `<th>${esc(p.name)}</th>`).join('')}<th>הכל</th><th>צוות</th></tr></thead>
-      <tbody>${g.weeks.map((w, i) => `<tr><td>${w.week}</td>${g.groups.map((p) => `<td>${f1(p.me[i])}</td>`).join('')}<td>${f1(g.overall.me[i])}</td><td>${f1(g.overall.team[i])}</td></tr>`).join('')}</tbody>
-    </table></div></details>`;
-  const movers = g.movers.length
-    ? g.movers.map((k) => `<div class="row" data-tip="${esc(`${k.name} · ${k.group}|${k.delta > 0 ? 'עלה' : 'ירד'} ${Math.abs(k.delta)} מול לפני 4 שבועות, עכשיו ${k.now}`)}">
-        <span>${esc(k.name)} <span class="small muted">${esc(k.group)}</span></span>
-        <span class="track"><span class="bar ${k.delta > 0 ? 'up' : 'dn'}" style="width:${(Math.abs(k.delta) / 4) * 50}%"></span></span>
-        <span class="v">${k.delta > 0 ? `↑ +${k.delta}` : `↓ ${k.delta}`}</span></div>`).join('')
-    : '<p class="muted small">אין שינויים ב-4 השבועות האחרונים.</p>';
-  return `<section class="sec"><div class="sec-head"><h2>צמיחה ומגמות</h2><span class="small muted">ממוצע הדירוגים בסוף כל שבוע · ימין = תחילת המחזור</span></div>
-    ${tiles}
-    <div class="G-key"><span><i style="background:var(--s1)"></i>${esc(f.name)}</span><span><i style="background:var(--cmp)"></i>ממוצע הצוות</span></div>
-    <div class="G-mult">${panels}</div>
-    ${table}
-    <div class="panel G-mv"><h3>מה זז ב-4 השבועות האחרונים</h3>${movers}</div>
-  </section>`;
-}
-
-function timelineHtml(f) {
-  if (state.evidenceFailed) return '<p class="muted">התיעודים לא נטענו.</p>';
-  const t = f.timeline;
-  if (!t) return '<p class="muted">טוען…</p>';
-  const chips = t.kinds.length ? `<div class="chips" role="group" aria-label="סינון לפי סוג">${[{ kind: 'all', label: 'הכל' }, ...t.kinds].map((k) => {
-    const on = state.fileKind === k.kind || (k.kind === 'all' && !t.kinds.some((x) => x.kind === state.fileKind));
-    return `<button class="chip" id="k-${esc(k.kind)}" data-kind="${esc(k.kind)}" aria-pressed="${on}">${esc(k.label)}${k.count ? ` <span class="mono">${k.count}</span>` : ''}</button>`;
-  }).join('')}</div>` : '';
-  const item = (e) => {
-    const head = e.kind === 'status'
-      ? `<b>${e.from ? `${esc(e.from)} ← ` : 'נקבע: '}${esc(e.to)}</b><span class="assess">${e.by === 'commander' ? 'מפקד' : 'הערכה'}</span>`
-      : e.detail ? `<span class="small muted">${redact(e.detail)}</span>` : '';
-    return `<li><span class="when">${ddmm(e.date)}</span><div class="what"><div class="hd"><span class="kind${e.kind === 'status' ? ' status' : ''}">${esc(e.label)}</span>${head}</div>
-      ${e.text ? `<p>${redact(e.text)}</p>` : ''}</div></li>`;
-  };
-  return `${chips}${state.changesFailed ? '<p class="small muted">שינויי הסטטוס לא נטענו.</p>' : ''}
-    <div class="panel">${t.entries.length ? `<ul class="feed">${t.entries.map(item).join('')}</ul>` : '<p class="muted">עוד אין תיעודים.</p>'}</div>`;
-}
-
-function fileHtml(f, cycle, weeksTotal) {
-  const nav = `<nav class="f-nav" aria-label="חניכים">
-      <div class="cyc"><h2>${esc(cycle.name)}</h2><span class="small muted">שבוע ${f.growth.weeks.length}${weeksTotal ? `/${weeksTotal}` : ''}</span></div>
-      <ul class="f-list">
-        <li><a class="f-item home" id="nav-home" href="#">→ לעיגולי השיחות</a></li>
-        ${f.nav.map((grp) => `<li class="gh"><h3>${esc(grp.label)}</h3></li>${grp.items.map((t) => `<li><a class="f-item${t.left ? ' gone' : ''}" id="nav-${esc(t.id)}" href="#file:${esc(t.id)}"${t.id === f.id ? ' aria-current="page"' : ''}>
-          <span class="nm"><span class="dot ${esc(grp.key)}" aria-hidden="true"></span>${esc(t.name)}${t.evalStage ? ` <span class="evtag">${esc(t.evalStage)}</span>` : ''}</span>${chipOf(t.days, t.color)}</a></li>`).join('')}`).join('')}
-      </ul></nav>`;
-  const sub = f.left
-    ? `עזב/ה${f.left.date ? ` ב-${ddmm(f.left.date)}` : ''}${f.left.reason ? ` · ${redact(f.left.reason)}` : ''} · לא נכלל בממוצע הצוות`
-    : f.lastTalk ? `שיחה אחרונה ${ddmm(f.lastTalk)}` : 'טרם נערכה שיחה';
-  const head = `<section class="f-hdr">
-      <div class="meta"><h1 id="file-name">${esc(f.name)}</h1>${f.status ? pill(f.status) : ''}${f.evalStage ? `<span class="evtag">${esc(f.evalStage)}</span>` : ''}${chipOf(f.days, f.color)}</div>
-      <span class="small muted">${sub}</span>
-      ${f.snapshot
-        ? `<div><span class="assess">הערכה</span> <span class="small muted">תמונת מצב · ${ddmm(String(f.snapshot.at).slice(0, 10))}</span><p class="f-snap">${redact(f.snapshot.text)}</p></div>`
-        : '<p class="muted">עוד אין תמונת מצב.</p>'}
+// ---------- Team home ----------
+function homeHtml(cycle) {
+  const today = pageToday();
+  const h = teamHome(state.cards, { talk: talkOf(), today, minds: state.minds ?? {} });
+  const weeks = state.meta.preset?.schedule?.length;
+  const head = `<header class="home-head"><h1>${esc(cycle.name)}</h1>
+      <p class="muted">שבוע <span class="num">${cycleWeek(cycle.start, today)}${weeks ? ` מתוך ${weeks}` : ''}</span></p></header>`;
+  if (!h.cards.length) {
+    return `${head}<p class="note">עוד אין חניכים במחזור. אפשר להוסיף בצ'אט: "תוסיף חניכה בשם נועה".</p>${h.left.length ? `<p class="gone">עזבו: ${h.left.map(esc).join(', ')}</p>` : ''}`;
+  }
+  const week = `<section class="panel week" aria-label="שיחות השבוע">
+      <p class="count">שיחות השבוע <span class="num">${h.week.done}/${h.week.total}</span>
+        <span class="small muted" style="font-weight:400">${h.week.missing.length ? `· עוד לא דיברת השבוע עם ${h.week.missing.map(esc).join(', ')}` : '· דיברת עם כולם ב-7 הימים האחרונים'}</span></p>
+      <ul class="roll">${[...h.cards].reverse().map((c) => {
+        const done = c.days !== null && c.days < 7;
+        return `<li><a class="${done ? 'done' : ''}" href="#${esc(c.id)}" title="${c.days === null ? 'טרם שיחה' : `שיחה אחרונה לפני ${c.days} ימים`}">${done ? '✓ ' : ''}${esc(c.name)}</a></li>`;
+      }).join('')}</ul>
     </section>`;
+  const cards = h.cards.map((c) => `<li><a class="tc" id="c-${esc(c.id)}" href="#${esc(c.id)}" style="--talk:${c.color.bg}">
+      <span class="top"><span class="who"><b>${esc(c.name)}</b>${pill(c.status)}${c.evalStage ? `<span class="evtag">${esc(c.evalStage)}</span>` : ''}</span>${chipOf(c.days, c.color)}</span>
+      ${c.snapshot ? `<span class="snap">${redact(c.snapshot)}</span>` : '<span class="muted small">עוד אין תמונת מצב.</span>'}
+      ${c.pattern ? `<span class="pat"><span class="tag">דפוס חוזר</span> ${esc(c.pattern)}</span>` : ''}
+      ${c.followups ? `<span class="foot small muted"><span class="num">${c.followups}</span> ${c.followups === 1 ? 'נקודה פתוחה לבדוק' : 'נקודות פתוחות לבדוק'}</span>` : ''}
+    </a></li>`).join('');
+  return `${head}${week}<ul class="team">${cards}</ul>${h.left.length ? `<p class="gone">עזבו: ${h.left.map((n, i) => {
+    const c = state.cards.filter((x) => !isActive(x))[i];
+    return c ? `<a href="#${esc(c.id)}">${esc(c.name)}</a>` : esc(n);
+  }).join(', ')}</p>` : ''}`;
+}
+
+// ---------- Trainee page ----------
+const f1 = (v) => (v === null || v === undefined ? '—' : v.toFixed(1));
+const arrow = (t) => (t > 0 ? '<span class="up" title="עלה מול לפני 4 שבועות">↑</span>' : t < 0 ? '<span class="down" title="ירד מול לפני 4 שבועות">↓</span>' : '');
+
+function skillsHtml(p) {
+  const s = p.skills;
+  if (!s.groups.length) {
+    return `<section class="sec"><h2>מיומנויות</h2><p class="muted">עוד אין מיומנויות מדורגות. דירוג נוצר כשתיעוד מדבר על מיומנות, או כשאתה קובע אותו בצ'אט.</p></section>`;
+  }
+  const line = (label, names, cls = '') => (names.length ? `<p><span class="muted">${label}</span> <span class="${cls}">${names.map(esc).join(', ')}</span></p>` : '');
+  const sum = s.summary ? `<div class="sum">${line('הכי חלש:', s.summary.weakest)}${line('הכי חזק:', s.summary.strongest)}${line('בירידה:', s.summary.falling, 'down')}</div>` : '';
+  const stages = s.groups.map((g) => `<div class="stage">
+      <div class="st"><b>${redact(g.name)}</b><span class="num">ממוצע ${f1(g.mean)}</span>
+        ${g.delta ? `<span class="small ${g.delta > 0 ? 'up' : 'down'} num">${g.delta > 0 ? '↑ +' : '↓ '}${g.delta.toFixed(1)} מול לפני 4 שבועות</span>` : g.delta === 0 ? '<span class="small muted">בלי שינוי ב-4 שבועות</span>' : ''}</div>
+      <ul class="sks">${g.rated.map((k) => {
+        const r = k.rating;
+        const title = `${r.author === 'commander' ? 'דירוג מפקד' : 'הערכת הסוכן'} · ${ddmm(r.date)} · ${r.n} תיעודים`;
+        return `<li class="sk${r.stale ? ' stale' : ''}" title="${esc(title)}"><span class="rc r${Number(r.score)}">${Number(r.score)}</span>${redact(k.name)}${arrow(r.trend)}${r.stale ? ' <span class="small muted">(ישן)</span>' : ''}</li>`;
+      }).join('')}</ul></div>`).join('');
+  const rest = s.unrated.length
+    ? det('unrated', `<span class="small muted">עוד לא דורגו (<span class="num">${s.unrated.length}</span>)</span>`, `<p class="small muted">${s.unrated.map(esc).join(' · ')}</p>`, '')
+    : '';
+  return `<section class="sec"><div class="sec-head"><h2>מיומנויות</h2><span class="small muted">דירוג 1–5 · חץ = שינוי מול לפני 4 שבועות</span></div>
+    <div class="panel">${sum}${stages}${rest}</div></section>`;
+}
+
+function testsHtml(p) {
+  if (p.tests.length < 2) return '';
+  return `<section class="sec"><div class="sec-head"><h2>ציוני תרצים</h2><span class="small muted">מהמוקדם למאוחר</span></div>
+    <div class="panel tests">${p.tests.map((t) => `<div class="row" title="${esc(`${t.name} · ${t.score} · ${ddmm(t.date)}`)}">
+      <span class="small muted num">${ddmm(t.date)}</span><span>${esc(t.name)}</span>
+      <span class="track"><span class="bar" style="display:block;width:${Math.max(0, Math.min(100, t.score))}%"></span></span><span class="v num">${t.score}</span></div>`).join('')}</div></section>`;
+}
+
+function mindHtml(p) {
+  if (p.mind === undefined) return '<section class="sec"><h2>מה למדנו עליו/ה</h2><p class="muted">טוען…</p></section>';
+  if (!p.mind?.length) return '<section class="sec"><h2>מה למדנו עליו/ה</h2><p class="muted">עוד אין Mind לחניך — /student-tracker:mind</p></section>';
+  return `<section class="sec"><h2>מה למדנו עליו/ה</h2><div class="mind">${p.mind.map((s) => `<div class="panel"><h3>${esc(s.title)}</h3>
+      <ul class="bul">${s.bullets.map((b) => `<li${b.warn ? ' class="warn"' : ''}>${b.personal ? OWN : ''}${esc(b.text)}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
+}
+
+function feedHtml(p) {
+  if (state.evidenceFailed) return '<p class="muted">התיעודים לא נטענו.</p>';
+  const t = p.timeline;
+  if (!t) return '<p class="muted">טוען…</p>';
+  const chips = t.kinds.length > 1 ? `<div class="chips" role="group" aria-label="סינון לפי סוג">${[{ kind: 'all', label: 'הכל' }, ...t.kinds].map((k) => {
+    const on = state.kind === k.kind || (k.kind === 'all' && !t.kinds.some((x) => x.kind === state.kind));
+    return `<button class="chip" id="k-${esc(k.kind)}" data-kind="${esc(k.kind)}" aria-pressed="${on}">${esc(k.label)}${k.count ? ` <span class="num">${k.count}</span>` : ''}</button>`;
+  }).join('')}</div>` : '';
+  const item = (e) => `<li><span class="when num">${ddmm(e.date)}</span><div class="what"><div class="hd"><span class="kind">${esc(e.label)}</span>${e.detail ? `<span class="small muted">${redact(e.detail)}</span>` : ''}</div>
+      ${e.text ? `<p>${e.parts.map((x) => (x.personal ? `<span class="own" title="אישי">${esc(x.text)}</span>` : redact(x.text))).join('')}</p>` : ''}</div></li>`;
+  return `${chips}<div class="panel">${t.entries.length ? `<ul class="feed">${t.entries.map(item).join('')}</ul>` : '<p class="muted">עוד אין תיעודים.</p>'}</div>`;
+}
+
+function traineeHtml(p) {
+  const today = pageToday();
+  const order = talkCircles(state.cards, talkOf(), today);
+  const gone = state.cards.filter((c) => !isActive(c));
+  const nav = `<nav aria-label="חניכים"><ul class="switch">
+      <li><a class="home" id="nav-home" href="#">→ כל הצוות</a></li>
+      ${order.circles.map((c) => `<li><a id="nav-${esc(c.id)}" href="#${esc(c.id)}"${c.id === p.id ? ' aria-current="page"' : ''}><i style="background:${c.color.bg}"></i>${esc(c.name)}</a></li>`).join('')}
+      ${gone.map((c) => `<li><a class="muted" id="nav-${esc(c.id)}" href="#${esc(c.id)}"${c.id === p.id ? ' aria-current="page"' : ''}>${esc(c.name)} (עזב/ה)</a></li>`).join('')}
+    </ul></nav>`;
+  const sub = p.left
+    ? `עזב/ה${p.left.date ? ` ב-${ddmm(p.left.date)}` : ''}${p.left.reason ? ` · ${redact(p.left.reason)}` : ''}`
+    : p.lastTalk ? `שיחה אחרונה ${ddmm(p.lastTalk)}` : 'טרם נערכה שיחה';
+  const head = `<header class="hdr">
+      <div class="meta"><h1 id="file-name">${esc(p.name)}</h1>${pill(p.status)}${p.evalStage ? `<span class="evtag">${esc(p.evalStage)}</span>` : ''}${chipOf(p.days, p.color)}</div>
+      <p class="small muted">${sub}${p.teams.length ? ` · ${p.teams.map(esc).join(' · ')}` : ''}</p>
+      ${p.status?.reason ? `<p class="small"><span class="muted">${p.status.by === 'commander' ? 'סטטוס (מפקד):' : 'סטטוס (הערכה):'}</span> ${redact(p.status.reason)}</p>` : ''}
+      ${p.snapshot ? `<p class="snap-text">${redact(p.snapshot.text)}</p>` : '<p class="muted">עוד אין תמונת מצב.</p>'}
+    </header>`;
+  const next = `<section class="sec"><h2>לשיחה הבאה</h2><div class="panel">
+      ${p.next.length ? `<ol class="next">${p.next.map((q) => `<li>${q.goal ? `<span class="goal">${esc(q.goal)}</span>` : ''}<span class="ask">${q.goal ? `„${esc(q.question)}”` : esc(q.question)}</span>${q.basis ? `<span class="small muted">${esc(q.basis)}</span>` : ''}</li>`).join('')}</ol>` : ''}
+      ${p.followups.length ? `<h3>לבדוק</h3><ul class="check">${p.followups.map((x) => `<li><span>${own(x)} <span class="small muted num">מ-${ddmm(x.date)}</span></span></li>`).join('')}</ul>` : ''}
+      ${p.next.length || p.followups.length ? '' : '<p class="muted">אין עדיין הצעות לשיחה ואין נקודות פתוחות.</p>'}
+    </div></section>`;
   const list = (items) => (items.length
-    ? items.map((i) => `<li>${redact(i.text)}${i.by === 'agent' ? ' <span class="assess">הצעה</span>' : ''}</li>`).join('')
+    ? items.map((i) => `<li>${own(i)}${i.by === 'agent' ? ' <span class="tag">הצעה</span>' : ''}</li>`).join('')
     : '<li class="muted">—</li>');
   const keep = `<section class="two">
-      <div class="panel"><h2>שיפור</h2><ul class="bul">${list(f.items.improve)}</ul></div>
-      <div class="panel"><h2>שימור</h2><ul class="bul">${list(f.items.keep)}</ul></div>
+      <div class="panel"><h2>לשיפור</h2><ul class="bul">${list(p.items.improve)}</ul></div>
+      <div class="panel"><h2>לשימור</h2><ul class="bul">${list(p.items.keep)}</ul></div>
+      ${p.discipline.length ? `<div class="panel"><h2>הערות משמעת <span class="num muted">${p.discipline.length}</span></h2><ul class="bul">${p.discipline.map((n) => `<li><span class="num">${ddmm(n.date)}</span> · ${esc(n.type)} (${esc(n.severity)})${n.treatment ? ` <span class="small muted">${redact(n.treatment)}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
     </section>`;
-  const open = f.followups.length
-    ? `<section class="panel"><h2>נקודות פתוחות</h2><ul class="bul">${f.followups.map((x) => `<li>${redact(x.text)} <span class="small muted">מ-${ddmm(x.date)}</span></li>`).join('')}</ul></section>`
+  const count = p.timeline ? p.timeline.kinds.reduce((n, k) => n + k.count, 0) : null;
+  const feed = det('feed', `<h2>כל התיעוד${count ? ` <span class="num muted">${count}</span>` : ''}</h2>`, feedHtml(p));
+  const hist = state.changesFailed ? '<p class="small muted">שינויי הסטטוס לא נטענו.</p>'
+    : p.history?.length ? det('history', `<h2>היסטוריית סטטוס <span class="num muted">${p.history.length}</span></h2>`,
+      `<div class="panel"><ul class="feed">${p.history.map((e) => `<li><span class="when num">${ddmm(e.date)}</span><div class="what"><div class="hd"><b>${e.from ? `${esc(e.from)} ← ` : 'נקבע: '}${esc(e.to)}</b><span class="tag">${e.by === 'commander' ? 'מפקד' : 'הערכה'}</span></div>${e.text ? `<p>${redact(e.text)}</p>` : ''}</div></li>`).join('')}</ul></div>`)
     : '';
-  const today = pageToday();
-  const skills = `<section class="sec"><div class="sec-head"><h2>מיומנויות לאורך המחזור</h2>${LEGEND}</div>
-      <div class="f-stages">${f.skills.map((st) => `<div class="f-stage"><h3>${esc(st.name)} <span class="mono small muted">${f1(st.mean)}</span></h3>
-        ${st.skills.map((k) => `<div class="f-sk"><span class="lbl">${esc(k.name)}</span>${square(k.rating, k.name)}${k.history.length ? histSvg(k.history, f.start, today) : '<span class="nohist small muted">אין תיעוד</span>'}<span class="n">${k.n ? `<bdi class="mono">${k.n}</bdi> ${k.n === 1 ? 'תיעוד' : 'תיעודים'}` : ''}</span></div>`).join('')}
-      </div>`).join('')}</div>
-      <p class="small muted">קו הזמן: ימין = תחילת המחזור (${ddmm(f.start)}), שמאל = ${archivedOn() ? 'יום הארכוב' : 'היום'}. עיגול = הסוכן, ריבוע = מפקד.</p></section>`;
-  return `${nav}<div class="f-main">${head}${growthHtml(f)}${keep}${open}${skills}
-    <section class="sec"><h2>ציר זמן</h2>${timelineHtml(f)}</section></div>`;
+  return `${nav}${head}${next}${mindHtml(p)}${skillsHtml(p)}${testsHtml(p)}${keep}${feed}${hist}`;
 }
-
-// One readout for every chart: the week under the pointer on a line chart, the row on the movers.
-function showTip(lines, cx, cy) {
-  tip.replaceChildren(...lines.map(([text, color], i) => {
-    const s = document.createElement('span');
-    s.style.cssText = `display:flex;gap:6px;align-items:center${i === 0 ? ';font-weight:600' : ''}`;
-    if (color) {
-      const k = document.createElement('i');
-      k.style.cssText = `width:12px;height:2px;border-radius:1px;background:${color}`;
-      s.append(k);
-    }
-    s.append(document.createTextNode(text));
-    return s;
-  }));
-  tip.hidden = false;
-  const r = tip.getBoundingClientRect();
-  tip.style.left = `${Math.min(window.innerWidth - r.width - 8, Math.max(8, cx - r.width / 2))}px`;
-  tip.style.top = `${Math.max(8, cy - r.height - 14)}px`;
-}
-function hideTip() {
-  if (tip.hidden) return;
-  tip.hidden = true;
-  document.querySelectorAll('.lc .xh').forEach((l) => l.setAttribute('visibility', 'hidden'));
-}
-document.addEventListener('pointermove', (e) => {
-  const row = e.target.closest?.('[data-tip]');
-  if (row) { const [a, b] = row.dataset.tip.split('|'); return showTip([[a], [b]], e.clientX, row.getBoundingClientRect().top); }
-  const svg = e.target.closest?.('svg[data-lc]');
-  if (!svg) return hideTip();
-  const m = JSON.parse(svg.dataset.lc);
-  const r = svg.getBoundingClientRect();
-  const k = m.W / r.width, pw = m.W - m.pl - m.pr;
-  const i = Math.max(0, Math.min(m.n - 1, Math.round(((m.W - m.pr - (e.clientX - r.left) * k) / pw) * (m.n - 1))));
-  const xx = m.W - m.pr - (m.n > 1 ? i / (m.n - 1) : 0) * pw;
-  svg.querySelectorAll('.xh').forEach((l) => { l.setAttribute('x1', xx); l.setAttribute('x2', xx); l.setAttribute('visibility', 'visible'); });
-  showTip([[`שבוע ${i + 1}`], ...[...m.s].reverse().map((s) => [`${s.n}: ${f1(s.v[i])}`, s.c])], r.left + xx / k, r.top);
-});
-document.addEventListener('pointerleave', hideTip);
-window.addEventListener('scroll', hideTip, { passive: true });
-// The table view stays open across live updates.
-document.addEventListener('toggle', (e) => { if (e.target.id === 'g-table') state.tableOpen = e.target.open; }, true);
-
-let shownWindow = '';
-function renderWindow() {
-  const { open } = route();
-  const card = open && state.ready && state.cards.find((c) => c.id === open);
-  const html = card
-    ? windowHtml(traineeWindow(card, {
-      skills: state.meta.skills, preset: state.meta.preset, teams: state.teams, evidence: state.evidence, today: pageToday(), talk: talkOf(),
-    }))
-    : '';
-  if (html === shownWindow) return; // unchanged: leave the DOM alone
-  // A live update redraws the window: keep its focus and scroll where they were.
-  const focused = win.contains(document.activeElement) ? document.activeElement.id : null;
-  const scrolled = win.firstElementChild?.scrollTop ?? 0;
-  const opening = !shownWindow && html;
-  shownWindow = html;
-  win.innerHTML = html;
-  document.body.classList.toggle('locked', Boolean(html));
-  app.inert = Boolean(html); // the window is modal: nothing behind it takes focus or clicks
-  if (!html) return;
-  win.firstElementChild.scrollTop = opening ? 0 : scrolled;
-  document.getElementById(opening ? 'win-close' : focused)?.focus();
-}
-
-// After the window closes, focus goes back to the circle that opened it, once the circles are drawn.
-let returnTo = null;
-// The Trainee whose file was just opened, until it is drawn.
-let navTo = null;
 
 // The quick-add button shows on a live, set-up Cycle once the page can write (set below).
 let syncAdd = () => {};
+let toCurrent = false;
 
 function render() {
   syncAdd();
-  renderWindow();
   if (state.failed) return note('מעקב חניכים', 'החיבור לנתונים נקטע. רענן את העמוד.');
   if (!state.ready) return;
-  const { cards } = state;
   const cycle = state.meta.cycle;
   if (!cycle) return note('מעקב חניכים', 'המעקב עוד לא הוקם. הרץ /student-tracker:setup ב-Claude Code.');
   if (cycle.setup !== 'done') return note(cycle.name, 'ההקמה עדיין בתהליך. העמוד יתמלא כשהיא תסתיים.');
-  const { file } = route();
-  const fileOf = file && cards.find((c) => c.id === file);
-  if (fileOf) {
-    const f = traineeFile(fileOf, {
-      cards, skills: state.meta.skills, preset: state.meta.preset, cycle, evidence: state.evidence, changes: state.changes,
-      today: pageToday(), talk: talkOf(), kind: state.fileKind,
-    });
-    paint('file', archivedBanner() + fileHtml(f, cycle, state.meta.preset?.schedule?.length));
-    if (navTo === file) { // just opened: on a phone the side list is a row; bring this Trainee into view
-      navTo = null;
-      app.querySelector('.f-item[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
-    return;
-  }
-  const talk = talkOf();
-  const { circles, left } = talkCircles(cards, talk, pageToday());
-  const { max, ticks, gradient } = talkScale(talk);
-
-  const ring = circles.length
-    ? `<ul class="ring">${circles.map((c) => `
-        <li><button class="c" data-open="${esc(c.id)}" style="background:${c.color.bg};color:${c.color.ink}"
-            aria-label="${esc(c.name)}, ${c.days === null ? 'טרם שיחה' : `${c.days} ימים מאז שיחה`}">
-          ${c.evalStage ? `<i class="ev">${esc(c.evalStage)}</i>` : ''}
-          <b>${esc(c.name)}</b><span>${c.days === null ? 'טרם שיחה' : `<bdi class="n">${c.days}</bdi> ימים`}</span>
-        </button></li>`).join('')}</ul>`
-    : `<p class="note">עוד אין חניכים במחזור. אפשר להוסיף בצ'אט: "תוסיף חניכה בשם נועה".</p>`;
-
-  paint('page', `${archivedBanner()}
-    <header class="head">
-      <h1>${esc(cycle.name)}</h1>
-      <span class="sub">ימים מאז השיחה האחרונה · יעד: כל ${esc(talk.target)} ימים</span>
-      <div class="scale" aria-hidden="true">
-        <div class="bar" style="background:linear-gradient(to left, ${gradient.join(', ')})"></div>
-        <div class="ticks">${ticks.map((v) => `<span style="right:${(v / max) * 100}%">${v === max ? `${v}+` : v}</span>`).join('')}</div>
-      </div>
-    </header>
-    ${ring}
-    ${left.length ? `<p class="left">עזבו: ${left.map(esc).join(', ')}</p>` : ''}`);
-  if (returnTo && !route().open) {
-    document.querySelector(`[data-open="${CSS.escape(returnTo)}"]`)?.focus();
-    returnTo = null;
-  }
+  const tid = route();
+  const card = tid && state.cards.find((c) => c.id === tid);
+  if (!card) return paint('page', archivedBanner() + homeHtml(cycle));
+  const p = traineePage(card, {
+    skills: state.meta.skills, preset: state.meta.preset, teams: state.teams, evidence: state.evidence, changes: state.changes,
+    sensitive: state.sensitive ?? [], mind: state.minds === null ? undefined : state.minds[tid] ?? null,
+    today: pageToday(), talk: talkOf(), kind: state.kind,
+  });
+  paint('page one', archivedBanner() + traineeHtml(p));
+  // Just opened: on a phone the switcher is a scrolling row; bring this Trainee into view.
+  if (toCurrent) { toCurrent = false; app.querySelector('.switch a[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
 
-const go = (hash) => { location.hash = hash; };
-// A window opened from a circle on this page closes by going back, so Back never reopens it;
-// one opened from a link closes by dropping the hash.
-let openedHere = false;
-const close = () => {
-  if (openedHere) history.back();
-  else go('');
-};
 document.addEventListener('click', (e) => {
   const k = e.target.closest('[data-kind]');
-  if (k) { state.fileKind = k.dataset.kind; render(); return; }
-  const t = e.target.closest('[data-open], [data-file], [data-close], [data-home]');
-  if (!t) return;
-  // A click inside the window closes it only on its close button, not anywhere on the sheet.
-  if (t.dataset.close && t.classList.contains('win-bg') && e.target !== t) return;
-  if (t.dataset.open) { openedHere = true; go(t.dataset.open); }
-  else if (t.dataset.file) go(`file:${t.dataset.file}`);
-  else if (t.dataset.close) close();
-  else go('');
+  if (k) { state.kind = k.dataset.kind; render(); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && route().open) close(); });
+// Open sections stay open across live updates.
+document.addEventListener('toggle', (e) => {
+  if (e.target.id?.startsWith('d-')) { state.open[e.target.id.slice(2)] = e.target.open; shownApp = ''; }
+}, true);
 
-// Live. Reads the record only: subscribes once each, and to one Trainee's Evidence while their window is
-// open; never touches raw Entries or sensitive records. Its one write is drafts (Quick add, below).
+// Live. Reads the record only: subscribes once each, and to one Trainee's Evidence, changes and
+// personal records while their page is open; never touches raw Entries. Its one write is drafts
+// (Quick add, below).
 const db = window.claude?.use ? await window.claude.use('db') : null;
 if (!db) {
   note('מעקב חניכים', 'אין גישה לנתוני המעקב בתצוגה הזו. פתח את העמוד מחשבון ה-claude.ai שלך.');
@@ -1066,9 +752,14 @@ if (!db) {
   db.collection('teams').onSnapshot(once((snap) => {
     state.teams = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }), failed);
+  // The Mind pages: the page works without them (an older Cycle has none).
+  db.collection('mind').onSnapshot((snap) => {
+    state.minds = Object.fromEntries(snap.docs.map((d) => [d.id, d.data().text]));
+    render();
+  }, () => { state.minds = {}; render(); });
 
-  // One Trainee's live records of one subcollection, in state[field]; null = none open or loading.
-  const subscription = (field, sub) => {
+  // One Trainee's live records of one collection, in state[field]; null = none open or loading.
+  const subscription = (field, queryOf) => {
     let current = null;
     let stop = () => {};
     return (tid) => {
@@ -1078,31 +769,29 @@ if (!db) {
       state[field] = null;
       state[`${field}Failed`] = false;
       stop = tid
-        ? db.collection(`trainees/${tid}/${sub}`).where('retracted', '==', false).onSnapshot((snap) => {
+        ? queryOf(tid).onSnapshot((snap) => {
           state[field] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           render();
         }, () => { state[`${field}Failed`] = true; render(); })
         : () => {};
     };
   };
-  const evidenceOf = subscription('evidence', 'evidence'); // while their window or file is open
-  const changesOf = subscription('changes', 'changes'); // Status changes, while their file is open
-  let watching = null;
-  let filed = null;
+  const live = (sub) => (tid) => db.collection(`trainees/${tid}/${sub}`).where('retracted', '==', false);
+  const follows = [
+    subscription('evidence', live('evidence')),
+    subscription('changes', live('changes')),
+    subscription('sensitive', (tid) => db.collection('sensitive').where('trainee', '==', tid)),
+  ];
+  let shown = null;
   const follow = () => {
-    const { open, file } = route();
-    if (open !== watching) {
-      if (watching && !open) { returnTo = watching; openedHere = false; } // closed, however it was
-      watching = open;
-    }
-    evidenceOf(open ?? file ?? null);
-    changesOf(file ?? null);
-    if (file !== filed) {
-      filed = file;
-      state.fileKind = 'all';
-      hideTip();
-      navTo = file;
-      if (file) window.scrollTo(0, 0);
+    const tid = route();
+    for (const f of follows) f(tid);
+    if (tid !== shown) {
+      shown = tid;
+      state.kind = 'all';
+      state.open = { feed: true };
+      window.scrollTo(0, 0);
+      toCurrent = true;
     }
     render();
   };
@@ -1166,7 +855,7 @@ if (!db) {
     if (dict?.active()) dict.stop().catch(() => {});
     ui.sheet.hidden = true;
     ui.partial.hidden = true;
-    if (!route().open) { document.body.classList.remove('locked'); app.inert = false; }
+    document.body.classList.remove('locked'); app.inert = false;
     ui.open.focus();
   }
   ui.open.addEventListener('click', showSheet);

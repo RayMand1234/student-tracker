@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openStore } from '../lib/store.mjs';
 import { parseEntry } from '../lib/payload.mjs';
-import { traineeWindow, timeline, DEFAULT_TALK } from '../dashboard/derive.mjs';
+import { traineePage, timeline, DEFAULT_TALK } from '../dashboard/derive.mjs';
 
 const SKILLS = JSON.parse(fs.readFileSync(new URL('../data/skills.json', import.meta.url), 'utf8'));
 const POST = '5b1e9c52-0d57-4a5c-8f0e-2b7f6c1d9a10';
@@ -76,16 +76,14 @@ test('flipped to sensitive, a discipline note leaves the card; flipped back, it 
 });
 
 const card = (extra = {}) => ({ id: 't-1', name: 'נועה', active: true, left: null, lastTalk: '2026-11-10', snapshot: null, items: [], followups: [], nextTalk: null, skills: {}, ...extra });
-const view = (c, evidence = []) => traineeWindow(c, { skills: SKILLS, evidence, today: '2026-11-16', talk: DEFAULT_TALK });
+const view = (c, evidence = []) => traineePage(c, { skills: SKILLS, evidence, changes: [], today: '2026-11-16', talk: DEFAULT_TALK });
 
-test('the Trainee window shows the count, the latest note and the list, newest first with treatment; nothing when none', () => {
+test('the Trainee page lists the notes newest first, each with its treatment; none when there are none', () => {
   const discipline = [{ id: 'e-1', date: '2026-11-02', type: 'טלפון', severity: 'חמור' }, { id: 'e-2', date: '2026-11-12', type: 'איחור', severity: 'קל' }];
-  const { discipline: d } = view(card({ discipline }), [{ id: 'e-2', kind: 'discipline', date: '2026-11-12', retracted: false, treatment: 'שיחה' }]).details;
-  assert.equal(d.count, 2);
-  assert.deepEqual(d.last, { id: 'e-2', date: '2026-11-12', type: 'איחור', severity: 'קל', treatment: 'שיחה' });
-  assert.deepEqual(d.list.map((n) => [n.date, n.treatment]), [['2026-11-12', 'שיחה'], ['2026-11-02', null]]);
-  assert.equal(view(card()).details.discipline, null, 'an older card has none');
-  assert.equal(view(card({ discipline: [] })).details.discipline, null);
+  const d = view(card({ discipline }), [{ id: 'e-2', kind: 'discipline', date: '2026-11-12', retracted: false, treatment: 'שיחה' }]).discipline;
+  assert.deepEqual(d[0], { id: 'e-2', date: '2026-11-12', type: 'איחור', severity: 'קל', treatment: 'שיחה' });
+  assert.deepEqual(d.map((n) => [n.date, n.treatment]), [['2026-11-12', 'שיחה'], ['2026-11-02', null]]);
+  assert.deepEqual(view(card()).discipline, [], 'an older card has none');
 });
 
 test('the timeline labels a discipline note and details its type, severity and treatment', () => {

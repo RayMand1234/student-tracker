@@ -8,7 +8,8 @@ const USAGE = `usage: student-tracker-store --data <plugin data dir> [--cycle <a
   (--cycle: read a Cycle from the pointer's archived list; every write to it is refused)
   boot [<route>] [--tracker]   (plain text: the pointer, its backend's store cores; a route file and the
                             store families its Load line names; --tracker: the tracker's instructions first)
-  start                   (connect, resumePending, readCycle, readTeam and the waiting drafts in one call)
+  start [--alert]         (connect, resumePending, readCycle, the roster and the waiting drafts in one call;
+                            --alert: also the reply's one alert, marked shown today)
   connect
   close-draft <draft id> [<entry id>]   (a dashboard draft recorded as that Entry; no Entry: dropped)
   create-cycle            < lines "commander: <name>", "cycle: <name>", "trainee: <name>" (repeat),
@@ -19,7 +20,7 @@ const USAGE = `usage: student-tracker-store --data <plugin data dir> [--cycle <a
   finish-setup            (last step of setup: marks the Cycle done)
   read-cycle
   read-team
-  read-trainee <tid> [--since YYYY-MM-DD] [--retracted]
+  read-trainee <tid> [--since YYYY-MM-DD] [--retracted] [--lean]   (--lean: card, Mind page and Evidence only)
   read-playbook <tid> [<skill id> …]   (the Playbook items for Advice; no Skill: the Trainee's targets)
   read-status             (team status: who needs a Talk, who is declining, shared weaknesses)
   take-alert [<tid> <theme…>]   (the one alert for this reply, marked shown today; <tid> <theme>: a
@@ -30,7 +31,9 @@ const USAGE = `usage: student-tracker-store --data <plugin data dir> [--cycle <a
                             "--- assessment <tid> <skill id> <score> <author>" + "+evidence: #<n>, <id>" + reason;
                             "--- item <tid> improve|keep <by>" + "+from:" + text; "--- status <tid> <to>",
                             "--- stage <tid>" + "+to:", "--- snapshot <tid>", "--- retire <tid> <item> <by>",
-                            "--- next-talk <tid>" + one question per line
+                            "--- next-talk <tid>" + one question per line; "--- mind <tid>" + one Mind edit per
+                            line ("+ <section>: <bullet>", "- <section>: <start of a bullet>", "= <section>: <text>");
+                            "--- alert [<tid>]" last (+ a pattern's theme): the reply's alert comes with the result
   record-assessments [--insist]
                           < "--- assessment" blocks of one Trainee, citing stored Evidence ids,
                             optional "--- next-talk <tid>" + one question per line
@@ -61,7 +64,8 @@ artifact backend (no --data):
   reads <operation> --snapshot <fresh snapshot folder> [args]
                           < the operation's payload. Prints {reads}, one ArtifactData read per line
                             (get, list or query, with out_dir): send them all in one message.
-  plan <operation> --snapshot <snapshot folder> --versions <file> --out <fresh plan folder> [args]
+  versions <snapshot folder>   < lines to append to <snapshot folder>.versions (the default --versions of plan)
+  plan <operation> --snapshot <snapshot folder> [--versions <file>] --out <fresh plan folder> [args]
                           < the operation's payload. Runs it over the snapshot and prints {result, plan,
                             batches}: each batch is the "writes" of one ArtifactData batch, sent in order.
                             --versions: each read made, its line as "reads" printed it (one that found
@@ -102,6 +106,8 @@ export async function main(argv) {
   const retracted = flag('--retracted');
   const insist = flag('--insist');
   const tracker = flag('--tracker');
+  const lean = flag('--lean');
+  const alert = flag('--alert');
   const [op, ...rest] = args;
   const stdin = () => fs.readFileSync(0, 'utf8');
 
@@ -110,15 +116,20 @@ export async function main(argv) {
       process.stdout.write(boot({ dataDir, route: rest[0], tracker }));
       return 0;
     }
+    if (op === 'versions') {
+      // The turn's versions list grows by what each round of reads showed.
+      fs.appendFileSync(`${rest[0]}.versions`, `${stdin().trim()}\n`);
+      return 0;
+    }
     if (op === 'reads') {
       const [planned, ...args] = rest;
-      const reads = readsFor({ op: planned, args, input: stdin, snapshot });
+      const reads = readsFor({ op: planned, args, input: stdin, snapshot, lean });
       process.stdout.write(`{"reads": [\n${reads.map((r) => JSON.stringify(r)).join(',\n')}\n]}\n`);
       return 0;
     }
     if (op === 'plan') {
       const [planned, ...args] = rest;
-      const plan = planOperation({ snapshot, versions, out, op: planned, args, input: stdin, insist, since, retracted, category, pointer, cycle });
+      const plan = planOperation({ snapshot, versions: versions ?? (snapshot && fs.existsSync(`${snapshot}.versions`) ? `${snapshot}.versions` : undefined), out, op: planned, args, input: stdin, insist, since, retracted, lean, alert, category, pointer, cycle });
       process.stdout.write(`${JSON.stringify(plan, null, 2)}\n`);
       return 0;
     }
@@ -127,7 +138,7 @@ export async function main(argv) {
       process.stderr.write(`${USAGE}\n`);
       return 2;
     }
-    const result = runOperation(store, op, { args: rest, input: stdin, since, retracted, insist, category });
+    const result = runOperation(store, op, { args: rest, input: stdin, since, retracted, insist, lean, alert, category });
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return 0;
   } catch (e) {

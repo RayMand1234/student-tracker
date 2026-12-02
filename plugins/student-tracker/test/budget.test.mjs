@@ -11,7 +11,7 @@ import { boot } from '../lib/boot.mjs';
 
 const REF = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../skills/tracker/references');
 const FAMILIES = ['read', 'record', 'roster', 'undo', 'playbook', 'cycle'];
-const ROUTES = ['log', 'assess', 'sensitive', 'recall', 'retract', 'roster', 'state', 'brief', 'status', 'advice', 'research', 'playbook', 'alerts'];
+const ROUTES = ['log', 'assess', 'mind', 'recall', 'retract', 'roster', 'state', 'brief', 'status', 'advice', 'research', 'playbook', 'alerts'];
 const CEILING = 30_000;
 
 function dataDir(pointer) {
@@ -30,13 +30,16 @@ test('every store family has its commands file, and a route names only known fam
   for (const route of ROUTES) {
     const m = fs.readFileSync(path.join(REF, `${route}.md`), 'utf8').split('\n')[0].match(/^\*\*Load:\*\*\s*(.*)$/);
     assert.ok(m, `${route}.md starts with a **Load:** line`);
-    for (const f of m[1].split(',').map((s) => s.trim()).filter(Boolean)) assert.ok(FAMILIES.includes(f), `${route}: unknown family ${f}`);
+    // A route loads store families, and the references it always passes through (`^`: their top part).
+    for (const f of m[1].split(',').map((s) => s.trim().replace(/\^$/, '')).filter(Boolean)) assert.ok(FAMILIES.includes(f) || ROUTES.includes(f), `${route}: unknown family ${f}`);
   }
 });
 
 for (const [backend, dir] of Object.entries(BACKENDS)) {
   for (const route of [undefined, ...ROUTES, ...FAMILIES.map((f) => `store/${f}`)]) {
     for (const tracker of [false, true]) {
+      // No skill injects the log route together with the tracker's own instructions.
+      if (tracker && route === 'log') continue;
       const name = `boot ${route ?? ''}${tracker ? ' --tracker' : ''} on the ${backend} backend`;
       test(`${name} injects at most ${CEILING} characters`, () => {
         const n = [...boot({ dataDir: dir, route, tracker })].length;

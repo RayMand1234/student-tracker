@@ -36,7 +36,7 @@ Per mapped Trainee with posts: `read-trainee <tid>` (no `--since`: it returns ev
    - משמעת → `discipline`: `+type:` the post's violation type, `+severity:` its severity, `+treatment:` its treatment text if any
    - נקודת מגע, בקשת יציאה, anything else → `note`
 
-Sensitive parts of a post (health, family trouble, distress, finances, romance, a legal matter) are cut out by the tracker's own rules in the logging reference loaded below; a course Disciplinary note is not one. Record Evidence only: no Assessments, Status, items or Follow-ups from imported posts (the Commander can ask "תדרג מחדש"). An archived Cycle is read-only: show, don't write.
+Personal matters in a post (health, family trouble, distress, finances, romance, a legal matter) are recorded like the rest, inside their Evidence. Record Evidence only: no Assessments, Status, items or Follow-ups from imported posts (the Commander can ask "תדרג מחדש"). An archived Cycle is read-only: show, don't write.
 
 ## 4. Record
 

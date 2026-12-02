@@ -55,10 +55,22 @@ The plugin has no version number on purpose: every commit to this repo is a new 
 
 ### After updating an existing setup
 
-Your Cycles need no migration: the data stays in your artifact, and the dashboard page is unchanged, so there is nothing to republish. What an update brings that you may notice:
+Your Cycles need no migration: the data stays in your artifact. The dashboard page of a Cycle you already have is not replaced by itself; after an update that changed the dashboard, run once:
+
+```
+/student-tracker:dashboard update
+```
+
+What an update brings that you may notice:
+
+- **Nothing is hidden from you.** Personal details (health, family, distress, money, relationships) are recorded where you said them and shown in full in chat and on the dashboard, including the ones an older version kept behind "[פרט אישי — בתיק]". Herzl posts still leave them out unless you ask.
+- **Cheaper turns.** Logging an update loads its instructions in one call, reads the Trainee once, and writes the Entry, the Mind and the alert in one batch. The agent no longer copies a line per stored document on every turn.
+- **The Mind is on the dashboard**, section by section: character, strengths, recurring patterns with counts, what works, personal background, agreements, contradictions. The agent updates it with small edits on every update you log and tells you in the reply when a pattern repeats or a new record contradicts an old one.
+- **A new dashboard**: a team page (who had a Talk this week, each Trainee with their Snapshot and top pattern) and one page per Trainee. Skills show only what is rated, grouped by Stage. "לשיחה הבאה" lists goals for the Talk, each with a question and what it rests on, one of them always personal.
+- **Weekly Talks** are the default for a new Cycle (target 7 days). For a Cycle you already have: "שנה יעד שיחות ל-7".
 
 - **Sonnet** now runs the tracker, `/brief`, `/status` and `/mind` (Haiku kept weak records and summaries). It uses more of your plan than Haiku did.
-- **The Mind**: a Hebrew page per Trainee that grows with every update you log, read silently by the brief and Advice. Pages appear on their own for each Trainee you write about next. To build them for everyone from what is already on record, run once:
+- **The Mind**: a Hebrew page per Trainee that grows with every update you log, shown on the dashboard and read by the brief and Advice. Pages appear on their own for each Trainee you write about next. To build them for everyone from what is already on record, run once:
 
 ```
 /student-tracker:mind
@@ -70,7 +82,7 @@ Your Cycles need no migration: the data stays in your artifact, and the dashboar
 
 Just write in chat. A few ways to start:
 
-- "דיברתי היום עם נועה, היא …" — logs an update. The agent splits it per Trainee, flags sensitive details, and replies with a short confirmation.
+- "דיברתי היום עם נועה, היא …" — logs an update. The agent splits it per Trainee, updates what it knows about each one, and replies with a short confirmation and anything it noticed (a pattern repeating, a contradiction).
 - "בטל" — undoes the last update.
 - "תכין לי שיחה עם נועה" — a pre-Talk brief.
 - "מה המצב" — team status: who needs a Talk, who is declining.
@@ -88,7 +100,7 @@ A new machine: install the plugin and just write. The agent finds your Cycle on 
 
 - **Everything is in one private claude.ai artifact per Cycle**: its page is the dashboard, its database is the record. It's private to you unless you share it, and it follows your claude.ai account to any machine. Its content is stored on Anthropic's infrastructure.
 - **Your machine keeps only a pointer** to that artifact: `~/.claude/plugins/data/student-tracker-student-tracker/cycles.json`. Uninstalling the plugin deletes the pointer, not the artifact; setup finds the artifact again.
-- **Sensitive details** (health, family trouble such as divorce or a seriously ill relative (not ordinary family background), distress or crisis, finances, romantic relationships, legal matters such as a trial or police case; course disciplinary notes are not sensitive and show on the dashboard) are kept in the database, in a part the dashboard page never reads. Your raw messages are kept the same way. "Never shown" is not "not stored": they are in the artifact.
+- **Personal details** (health, family trouble, distress or crisis, finances, romantic relationships, legal matters) are yours to see: they are stored with the rest and shown in full in chat and on the dashboard. The page is private to your claude.ai account, so think before you share it or open it on a screen others can see. They are left out of what leaves the tracker: Herzl posts (unless you ask), web searches, Playbook items.
 - **On Team and Enterprise plans, your org's Owners can reach your artifacts through the Compliance API**: they can list them, read their content and delete them, and they can set retention policies that delete artifacts automatically. Anthropic's docs don't say whether that includes the artifact's database; assume it does. If that matters for what you write about Trainees, use a personal Pro or Max account, or write less.
 - Anthropic doesn't document a retention period for private artifacts on Pro and Max.
 - Use first names only. When two Trainees share a name, the agent asks for a short label ("נועה כ.") rather than storing more identifying details.

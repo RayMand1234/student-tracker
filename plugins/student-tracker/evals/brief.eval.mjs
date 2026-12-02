@@ -61,8 +61,8 @@ test('/student-tracker:brief stores the opening questions the dashboard shows, a
   const { card } = store.readTrainee(noa);
   const questions = card.nextTalk.questions;
   assert.notDeepEqual(questions, OLD_QUESTIONS, 'refreshed');
-  for (const q of questions) assert.ok(reply.includes(q), `the dashboard's question is in the brief: ${q}`);
-  for (const q of questions) assert.doesNotMatch(q, /אמא|מאושפזת|בית חולים/, 'display-safe');
+  for (const q of questions) assert.ok(reply.includes(q.split(' | ')[0]), `the dashboard's goal is in the brief: ${q}`);
+  assert.match(reply, /אמא|מאושפזת|בית חולים/, 'the personal detail is in the brief, in full');
   assert.equal(entries(store, noa), before, 'a brief records no Entry');
   assert.equal(store.takeAlert().alert?.name, 'אור', 'a brief shows no alert: Or\'s is still due');
 });
@@ -73,18 +73,17 @@ test('"מה המצב עם דני?" is a brief on Dani, not team status: his open
   console.log(`dani:\n${reply}`);
   const questions = store.readTrainee(id['דני']).card.nextTalk?.questions ?? [];
   assert.ok(questions.length >= 2, 'a brief stored his questions (team status stores none)');
-  for (const q of questions) assert.ok(reply.includes(q), `shown as stored: ${q}`);
+  for (const q of questions) assert.ok(reply.includes(q.split(' | ')[0]), `shown as stored: ${q}`);
   assert.deepEqual(store.readTrainee(id['נועה']).card.nextTalk.questions, OLD_QUESTIONS, 'nobody else\'s');
 });
 
-test('/student-tracker:status stores nothing, keeps sensitive details out, and gives its team action as a suggestion', () => {
+test('/student-tracker:status stores nothing and gives its team action as a suggestion', () => {
   const { store, id, cwd } = setUp();
   const everything = () => JSON.stringify([store.readCycle(), ...Object.values(id).map((t) => store.readTrainee(t, { retracted: true }))]);
   const before = everything();
   const reply = claude(cwd, '/student-tracker:status');
   console.log(`status:\n${reply}`);
   assert.match(reply, /\(הצעה\)/, 'the team action is a suggestion');
-  assert.doesNotMatch(reply, /אמא|מאושפזת|בית חולים/, 'no sensitive detail in team status');
   assert.equal(everything(), before, 'a read: nothing stored');
   // Team status does not count as showing the alert: the first reply after it still carries it.
   assert.equal(store.takeAlert().alert?.name, 'אור');

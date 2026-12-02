@@ -4,20 +4,22 @@ import { parseCycle, parseEntry, parseAssessments, parseCycleChange, parseTraine
 
 const OPERATIONS = {
   connect: (store) => store.connect(),
-  start: (store) => {
+  start: (store, { alert }) => {
     const connect = store.connect();
     if (connect.setup !== 'done') return { connect };
     // An archived Cycle finishes nothing and takes no drafts.
     const live = connect.archived ? {} : { resumePending: store.resumePending() };
     const drafts = connect.archived ? {} : { drafts: store.readDrafts() };
-    return { connect, ...live, cycle: store.readCycle(), team: store.readTeam(), ...drafts };
+    // The roster only: a Trainee's card comes with read-trainee. `--alert`: the reply's alert too.
+    const team = store.readTeam().map(({ id, name, active, left, lastTalk, status, evalStage }) => ({ id, name, active, ...(left ? { left } : {}), lastTalk, status: status?.value ?? null, evalStage }));
+    return { connect, ...live, cycle: store.readCycle(), team, ...drafts, ...(alert && !connect.archived ? store.takeAlert() : {}) };
   },
   'close-draft': (store, { args }) => store.closeDraft(args[0], args[1]),
   'create-cycle': (store, { input }) => store.createCycle(parseCycle(input())),
   'finish-setup': (store) => store.finishSetup(),
   'read-cycle': (store) => store.readCycle(),
   'read-team': (store) => store.readTeam(),
-  'read-trainee': (store, { args, since, retracted }) => store.readTrainee(args[0], { since, retracted }),
+  'read-trainee': (store, { args, since, retracted, lean }) => store.readTrainee(args[0], { since, retracted, lean }),
   'record-entry': (store, { input, insist }) => store.recordEntry({ ...parseEntry(input()), insist }),
   'read-playbook': (store, { args }) => store.readPlaybook(args[0], { skills: args.slice(1) }),
   'read-status': (store) => store.readStatus(),
@@ -58,7 +60,7 @@ const OPERATIONS = {
 export const isOperation = (op) => Object.hasOwn(OPERATIONS, op);
 
 // `input`: the text payload, or a function giving it (read only by operations that take one).
-export function runOperation(store, op, { args = [], input = '', since, retracted = false, insist = false, category } = {}) {
+export function runOperation(store, op, { args = [], input = '', since, retracted = false, insist = false, lean = false, alert = false, category } = {}) {
   const payload = typeof input === 'function' ? input : () => input;
-  return OPERATIONS[op](store, { args, input: payload, since, retracted, insist, category });
+  return OPERATIONS[op](store, { args, input: payload, since, retracted, insist, lean, alert, category });
 }

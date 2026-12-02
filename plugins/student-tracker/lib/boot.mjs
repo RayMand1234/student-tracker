@@ -11,6 +11,8 @@ const REF = path.join(TRACKER, 'references');
 // The tracker's SKILL.md line that injects this output; --tracker prints the body with it replaced.
 // Routes whose reply skips the alert (tracker SKILL.md, End); every other route gets alerts.md.
 const NO_ALERT = ['brief', 'status', 'research', 'alerts', 'mind'];
+// Today, as the Commander's clock has it: no `date` call per turn.
+const today = () => `${new Date().toLocaleDateString('sv-SE')} ${new Date().toLocaleDateString('en-US', { weekday: 'long' })}`;
 const INJECT = /^!`student-tracker-store [^`]* boot`$/m;
 
 // CRLF (a Windows checkout) would hide the **Load:** line, the frontmatter and the inject line.
@@ -27,29 +29,43 @@ function pointer(dataDir) {
   return { file, text, backend };
 }
 
+// What a file holds above its MORE line: the part a route that only passes through it needs
+// (a Load entry ending in `^`). The rest is for the routes that are about that file.
+const MORE = '\n<!-- more -->';
+const top = (text) => text.split(MORE)[0].trimEnd();
+
 // A store family's commands, and its backend's file if it has one.
-function family(name, backend, seen) {
+function family(name, backend, seen, cut = (t) => t) {
   if (!/^[a-z]+$/.test(name) || !fs.existsSync(path.join(REF, `store/${name}.md`))) throw new StoreError(`unknown store family ${name}`);
   const out = [];
   // A backend file only where the family runs differently there.
   for (const rel of [`store/${name}.md`, `store/${backend}/${name}.md`]) {
     if (seen.has(rel) || !fs.existsSync(path.join(REF, rel))) continue;
     seen.add(rel);
-    out.push(section(`references/${rel}`, read(path.join(REF, rel))));
+    out.push(section(`references/${rel}`, cut(read(path.join(REF, rel)))));
   }
   return out;
 }
 
-// `store/<family>` alone prints that family (a route's "load <family>" mid-way).
-function route(name, backend, seen, alerts = !NO_ALERT.includes(name)) {
+// `store/<family>` alone prints that family (a route's "load <family>" mid-way). A Load line
+// names store families and the other references the route always needs (log: assess, state,
+// mind), so one call prints them all, each file once. `name^`: only that file's top part, and
+// for a reference none of its own Load.
+function route(name, backend, seen, alerts = !NO_ALERT.includes(name), cut = (t) => t) {
   if (name.startsWith('store/')) return family(name.slice('store/'.length), backend, seen);
   const file = path.join(REF, `${name}.md`);
   if (!/^[a-z]+$/.test(name) || !fs.existsSync(file)) throw new StoreError(`unknown route ${name}`);
+  if (seen.has(`${name}.md`)) return [];
+  seen.add(`${name}.md`);
   const text = read(file);
-  const out = [section(`references/${name}.md`, text)];
+  const out = [section(`references/${name}.md`, cut(text).replaceAll(MORE, ''))];
   if (alerts) out.push(...route('alerts', backend, seen, false));
-  const load = text.split('\n')[0].match(/^\*\*Load:\*\*\s*(.*)$/)?.[1] ?? '';
-  for (const f of load.split(',').map((s) => s.trim()).filter(Boolean)) out.push(...family(f, backend, seen));
+  const load = cut === top ? '' : text.split('\n')[0].match(/^\*\*Load:\*\*\s*(.*)$/)?.[1] ?? '';
+  for (const entry of load.split(',').map((s) => s.trim()).filter(Boolean)) {
+    const f = entry.replace(/\^$/, '');
+    const part = entry.endsWith('^') ? top : (t) => t.replaceAll(MORE, '');
+    out.push(...(fs.existsSync(path.join(REF, `store/${f}.md`)) ? family(f, backend, seen, part) : route(f, backend, seen, false, part)));
+  }
   return out;
 }
 
@@ -74,6 +90,6 @@ export function boot({ dataDir, route: name, tracker = false }) {
       .replace(INJECT, () => core);
     parts.unshift(`Tracker skill directory: ${TRACKER} (links are relative to it; a route's links to references/).\n\n${body}`);
   }
-  if (name) parts.push(`Route loaded: ${name}`, ...route(name, p.backend, seen));
+  if (name) parts.push(`Route loaded: ${name}\nToday: ${today()}`, ...route(name, p.backend, seen));
   return `${parts.join('\n\n')}\n`;
 }

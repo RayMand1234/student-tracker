@@ -165,9 +165,8 @@ test('an Entry citing stored Evidence, public and sensitive: Assessments, a clar
 עזרה בדיבאג
 `,
   });
-  // A display text that repeats the stored sensitive part is refused the same way.
+  // Nothing is hidden from the Commander: a reason may repeat the stored sensitive part.
   assertSame(dataDir, 'record-entry', {
-    refuses: true,
     input: `--- entry\nנועה עזרה בדיבאג.\n--- evidence ${noa} note 2026-10-30\nנועה עזרה בדיבאג.\n--- assessment ${noa} impl.debugging 3 agent\n+evidence: #1\nאבא שלה בבית חולים\n`,
   });
 });

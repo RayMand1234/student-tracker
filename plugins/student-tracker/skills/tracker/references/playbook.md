@@ -32,7 +32,7 @@ When a logged update tells of a method that clearly **worked** (helping, an exer
 (הצעה) לשמור בפלייבוק (יכולות דיבאג, טיפ): "ישבנו יחד והיא הסבירה לי בקול"? (כן / לא)
 ```
 
-- Quote **word-for-word** the few words of what worked; no sensitive part, Trainee name, or own words.
+- Quote **word-for-word** the few words of what worked; no personal detail, Trainee name, or own words.
 - At most one per update, only if the reply asks nothing else, only for a method worth reusing.
 - Yes → (load `playbook`) `save-playbook-item` with `source` = that Entry and the text as quoted, then `נשמר בפלייבוק: …`. Anything else → save nothing. **Never save without a yes.**
 

@@ -163,24 +163,6 @@ test('next-Talk questions are two or three distinct questions about a Trainee th
   assert.deepEqual(store.readTrainee(noa).evidence, [], 'a refusal writes nothing');
 });
 
-test('next-Talk questions are display-safe: none repeats a sensitive part of this Entry or of the Trainee\'s records', () => {
-  const { store, id } = setUp();
-  const noa = id['נועה'];
-  const SAD = 'אבא שלה מאושפז בבית חולים.';
-  const text = `דיברתי עם נועה. ${SAD}`;
-  const entry = (questions) => ({
-    text,
-    evidence: [{ trainee: noa, kind: 'talk', date: '2026-10-30', excerpt: 'דיברתי עם נועה. [פרט אישי — בתיק]', sensitive: [{ category: 'family', excerpt: SAD }] }],
-    changes: [{ type: 'nextTalk', trainee: noa, questions }],
-  });
-  assert.throws(() => store.recordEntry(entry(['איך אבא שלה מאושפז?', Q[1]])), /sensitive/);
-  store.recordEntry(entry(['איך את מרגישה השבוע?', Q[1]]));
-
-  // Later, with no sensitive part in the Entry, the stored one still counts.
-  const later = ['מה שלום אבא, הוא עדיין מאושפז בבית חולים?', Q[1]];
-  assert.throws(() => store.recordEntry(talk(noa, { changes: [{ type: 'nextTalk', trainee: noa, questions: later }] })), /sensitive/);
-});
-
 test('a re-rate can bring fresh next-Talk questions with it', () => {
   const { store, id } = setUp();
   const noa = id['נועה'];

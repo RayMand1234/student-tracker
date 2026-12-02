@@ -66,7 +66,7 @@ test('a sensitive sentence becomes its own record in the sensitive collection; t
   assert.deepEqual(store.readTrainee(id['דני']).sensitive, []);
 });
 
-test('a Follow-up quoting a sensitive part is stored with it; the card shows only the marker, and a later Evidence closes it', () => {
+test('a Follow-up quoting a sensitive part is stored with it; the card shows its words, and a later Evidence closes it', () => {
   const { store, id } = team();
   const check = 'לבדוק שהיא הולכת לקב"ן.';
   const text = `דיברתי עם נועה. היא במצוקה גדולה בגלל המצב בבית. ${check}`;
@@ -82,8 +82,7 @@ test('a Follow-up quoting a sensitive part is stored with it; the card shows onl
   assert.deepEqual(noa.followups, [], 'not in the public Follow-ups');
   const f = noa.sensitive.find((s) => s.record === 'followup');
   assert.deepEqual([f.id, f.text, f.trainee], [followups[0], check, id['נועה']]);
-  assert.deepEqual(noa.card.followups, [{ id: followups[0], text: MARK, date: '2026-10-30' }]);
-  assert.ok(!pageView(store, id['נועה']).includes('קב"ן'));
+  assert.deepEqual(noa.card.followups, [{ id: followups[0], text: check, date: '2026-10-30' }], 'nothing is hidden from the Commander');
 
   const later = 'נועה הלכה לקב"ן אתמול, היא מרגישה יותר טוב';
   store.recordEntry({ text: later, evidence: [{ trainee: id['נועה'], kind: 'note', date: '2026-10-30', excerpt: later, closes: followups }] });
@@ -140,7 +139,7 @@ test('"זה רגיש" moves a whole public Evidence and its Follow-ups into the 
   assert.deepEqual(dani.sensitive.map((s) => [s.id, s.record, s.category ?? null]), [[eid, 'evidence', 'finances'], [fid, 'followup', null]]);
   assert.equal(dani.sensitive[0].kind, 'talk');
   assert.equal(dani.card.lastTalk, '2026-10-29', 'the date of a Talk is not sensitive');
-  assert.deepEqual(dani.card.followups, [{ id: fid, text: MARK, date: '2026-10-29' }]);
+  assert.deepEqual(dani.card.followups, [{ id: fid, text: 'לבדוק שקיבל עזרה מת"ש.', date: '2026-10-29' }]);
   assert.ok(!pageView(store, id['דני']).includes('חובות'));
 
   store.flipSensitive(eid);
@@ -166,11 +165,8 @@ test('"זה רגיש" names the card texts that now repeat what became sensitive
     { what: 'snapshot', text: 'יש לו חובות כבדים בבנק' },
     { what: 'nextTalk', text: 'מה תעשה עם חובות כבדים בבנק?' },
   ]);
-  // Fresh questions go in; the old ones would be refused now.
-  assert.throws(() => store.recordNextTalk(dani, ['מה תעשה עם חובות כבדים בבנק?', 'מה עם הפרויקט?']), /repeats a sensitive part/);
   store.recordNextTalk(dani, ['איך אתה מרגיש השבוע?', 'מה עם הפרויקט?']);
   // And a fresh Snapshot now, so the dashboard stops showing it before the next update.
-  assert.throws(() => store.recordSnapshot(dani, 'עדיין יש לו חובות כבדים בבנק'), /repeats a sensitive part/);
   const { card } = store.recordSnapshot(dani, 'מצב אישי; מתקדם בפרויקט');
   assert.deepEqual(card.snapshot.text, 'מצב אישי; מתקדם בפרויקט');
   assert.equal(store.readTrainee(dani).card.snapshot.text, 'מצב אישי; מתקדם בפרויקט');
@@ -224,39 +220,3 @@ test('a clarification may correct a sensitive Evidence, citing it by id', () => 
   assert.equal(store.readTrainee(id['נועה']).evidence.find((e) => e.kind === 'clarification').clarifies, sid);
 });
 
-// A sensitive detail stored by an earlier Entry never reaches a text written later for the
-// dashboard, whoever writes it and whichever operation stores it.
-test('a detail stored as sensitive earlier is refused in every later display text; display-safe words still go in', () => {
-  const { store, id } = team();
-  const noa = id['נועה'];
-  store.recordEntry({ text: TEXT, evidence: [talk(noa)] });
-  const leak = 'מתקשה כי אמא שלה בבית חולים';
-  const later = 'נועה הגישה את התרגיל בזמן.';
-  const entry = (extra, ev = {}) => ({ text: later, evidence: [{ trainee: noa, kind: 'note', date: '2026-10-30', excerpt: later, ...ev }], ...extra });
-  const before = pageView(store, noa);
-  const refused = (write) => assert.throws(write, /repeats a sensitive part/);
-
-  refused(() => store.recordEntry(entry({ changes: [{ trainee: noa, type: 'snapshot', text: leak }] })));
-  refused(() => store.recordEntry(entry({ changes: [{ trainee: noa, type: 'status', to: 'watch', reason: leak, evidence: ['#1'] }] })));
-  refused(() => store.recordEntry(entry({ items: [{ trainee: noa, kind: 'improve', text: leak, by: 'agent', from: '#1' }] })));
-  refused(() => store.recordEntry(entry({ assessments: [{ trainee: noa, skill: 'learn.self-awareness', score: 3, author: 'agent', reason: leak, evidence: ['#1'] }] })));
-  refused(() => store.recordEntry(entry({}, { kind: 'talk', topics: ['אמא שלה בבית חולים'] })));
-  const [eid] = store.readTrainee(noa).evidence.map((e) => e.id);
-  refused(() => store.recordAssessments(noa, [{ skill: 'learn.self-awareness', score: 3, author: 'agent', reason: leak, evidence: [eid] }]));
-  refused(() => store.updateTrainee(noa, { status: { to: 'watch', reason: leak } }));
-  refused(() => store.updateTrainee(noa, { leave: { date: '2026-10-30', how: 'other', reason: leak } }));
-  assert.equal(pageView(store, noa), before, 'nothing written');
-
-  // Display-safe words go in, and so do words the Commander wrote in a public part of this Entry.
-  store.recordEntry(entry({ changes: [{ trainee: noa, type: 'snapshot', text: 'מגישה בזמן; מצב אישי מורכב.' }] }));
-  const open = 'נועה אמרה בקבוצה שאמא שלה בבית חולים, וכולם עזרו לה.';
-  store.recordEntry({
-    text: open,
-    evidence: [{ trainee: noa, kind: 'note', date: '2026-10-30', excerpt: open }],
-    changes: [{ trainee: noa, type: 'snapshot', text: 'שיתפה בקבוצה שאמא שלה בבית חולים' }],
-  });
-  const snapshots = store.readTrainee(noa).changes.filter((c) => c.type === 'snapshot').map((c) => c.text).sort();
-  assert.deepEqual(snapshots, ['מגישה בזמן; מצב אישי מורכב.', 'שיתפה בקבוצה שאמא שלה בבית חולים'].sort());
-  // Another Trainee's sensitive record is not this Trainee's to keep out.
-  store.updateTrainee(id['דני'], { status: { to: 'watch', reason: 'אמא שלה בבית חולים, לא שלו' } });
-});
