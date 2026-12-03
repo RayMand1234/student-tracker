@@ -91,6 +91,11 @@ test('Skills: only rated ones, per Stage with its mean and change vs 4 weeks ago
   assert.deepEqual(v.groups.map((g) => g.id), ['learn', 'impl', 'inter']);
   const [learn, impl, inter] = v.groups;
   assert.deepEqual(learn.rated.map((k) => [k.name, k.rating.score, k.rating.trend]), [['עצמאות', 4, 1]]);
+  assert.deepEqual(learn.rated[0].earlier, [2]); // the Assessments before the one that is the Rating now
+  // A Commander Rating still wins over a newer agent one: that newer score is not "earlier".
+  const cmd = skillsView({ ...noa, skills: { ...noa.skills, 'learn.independence': { a: [['2026-09-01', 3, 'agent'], ['2026-09-03', 2, 'commander'], ['2026-09-20', 4, 'agent']], n: 3 } } }, { skills: SKILLS, today: TODAY });
+  assert.deepEqual([cmd.groups[0].rated[0].rating.score, cmd.groups[0].rated[0].earlier], [2, [3]]);
+  assert.deepEqual(v.coverage, { rated: 3, total: SKILLS.groups.flatMap((g) => g.skills).length, stale: 1 });
   assert.deepEqual([learn.mean, learn.delta], [4, 2]);
   assert.deepEqual([impl.mean, impl.delta], [1, -2]);
   assert.deepEqual([inter.mean, inter.delta, inter.rated[0].rating.stale], [4, 0, true]);

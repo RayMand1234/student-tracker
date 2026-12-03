@@ -2,24 +2,30 @@
 <!-- No title tag: setup publishes with title "מעקב חניכים · <Cycle>", which the title lookup relies on. -->
 <!-- Source of index.html. Edit this and derive.mjs, then run `npm run build`. -->
 <style>
-/* Two views in one column: the team (one card per Trainee) and one Trainee's page. Quiet paper
-   and ink; colour is spent only on what it measures: days since a Talk, a Rating, a Status. */
+/* Two views: the overview (a lane of tiles per Status, a tile opens its panel under the lane) and one
+   Trainee's page. Quiet paper and ink; colour is spent only on what it measures: days since a Talk,
+   a Rating, a Status. */
 :root {
   --bg: #f2f3ef; --surface: #ffffff; --fg: #1b201c; --muted: #5d665e; --line: #d3d8cd;
   --concern: #b3261e; --surface-2: #e8eae3; --accent: #2d5b4e; --accent-ink: #ffffff;
   --good: #2f8a4a; --watch: #9a6700; --personal: #f3ead8; --personal-ink: #6b4e16;
+  --r0: #d6d9d1; --r0-ink: #7a8079;
   --r1: #6b0e17; --r2: #c43a2c; --r3: #e6a21a; --r4: #7dc142; --r5: #10bf4c;
   --r1-ink: #ffffff; --r2-ink: #ffffff; --r3-ink: #2a1f05; --r4-ink: #13240a; --r5-ink: #062410;
+  --s1: #2a78d6; --cmp: #898781; --grid: #e3e6de; --axis: #c3c8bc;
   --shadow: 0 1px 2px rgb(20 30 20 / .06), 0 4px 16px rgb(20 30 20 / .06);
   --body: "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew", Arial, system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #111412; --surface: #191d1a; --fg: #e5e9e2; --muted: #98a198; --line: #303730;
     --concern: #f06a5f; --surface-2: #222723; --accent: #82bba7; --accent-ink: #0d1a15;
     --good: #5cc27a; --watch: #e2ad45; --personal: #33290f; --personal-ink: #e9cf95;
+    --r0: #343a35; --r0-ink: #8c958c;
     --r1: #8c1d27; --r2: #d24a3b; --r3: #e9a925; --r4: #7fc64a; --r5: #1fd660;
     --r3-ink: #241a03; --r4-ink: #10200a;
+    --s1: #3987e5; --cmp: #898781; --grid: #2a2f2b; --axis: #3a403b;
     --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .25);
     color-scheme: dark;
   }
@@ -28,8 +34,10 @@
   --bg: #111412; --surface: #191d1a; --fg: #e5e9e2; --muted: #98a198; --line: #303730;
   --concern: #f06a5f; --surface-2: #222723; --accent: #82bba7; --accent-ink: #0d1a15;
   --good: #5cc27a; --watch: #e2ad45; --personal: #33290f; --personal-ink: #e9cf95;
+  --r0: #343a35; --r0-ink: #8c958c;
   --r1: #8c1d27; --r2: #d24a3b; --r3: #e9a925; --r4: #7fc64a; --r5: #1fd660;
   --r3-ink: #241a03; --r4-ink: #10200a;
+  --s1: #3987e5; --cmp: #898781; --grid: #2a2f2b; --axis: #3a403b;
   --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .25);
   color-scheme: dark;
 }
@@ -40,21 +48,22 @@ body {
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-h1, h2, h3, p, ul, ol { margin: 0; }
+h1, h2, h3, h4, p, ul, ol, dl { margin: 0; }
 h1 { font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 700; line-height: 1.15; text-wrap: balance; }
-h2 { font-size: 1.05rem; font-weight: 700; }
+h2 { font-size: 1.05rem; font-weight: 700; text-wrap: balance; }
 h3 { font-size: .95rem; font-weight: 600; }
 a { color: inherit; }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 summary { cursor: pointer; }
 .page { display: grid; gap: 24px; max-width: 1040px; margin-inline: auto; }
-.page.one { max-width: 820px; }
+.page.board, .page.file { max-width: 1180px; }
 .page > *, .sec > *, .panel > * { min-width: 0; }
 .page p, .page li { overflow-wrap: anywhere; }
 .note { color: var(--muted); max-width: 46ch; }
 .muted { color: var(--muted); }
 .small { font-size: .82rem; }
 .num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 /* An archived Cycle: read-only, frozen on the day it was archived. */
 .archived { display: flex; gap: 6px 10px; flex-wrap: wrap; align-items: baseline; padding: 10px 16px; border: 1px dashed var(--muted); border-radius: 8px; background: var(--surface-2); color: var(--muted); font-size: .88rem; }
 .archived b { color: var(--fg); font-weight: 600; }
@@ -65,43 +74,137 @@ summary { cursor: pointer; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; background: currentColor; }
 .evtag { font-size: .72rem; font-weight: 700; color: var(--concern); box-shadow: inset 0 0 0 1px currentColor; padding: 1px 7px; border-radius: 3px; white-space: nowrap; }
 .tag { font-size: .72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; white-space: nowrap; }
-.days { font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
 .own { background: var(--personal); color: var(--personal-ink); border-radius: 3px; padding: 0 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .own-tag { font-size: .68rem; font-weight: 700; color: var(--personal-ink); background: var(--personal); border-radius: 3px; padding: 0 5px; margin-inline-end: 5px; white-space: nowrap; }
 .redact { background: var(--surface-2); color: var(--muted); border-radius: 3px; padding: 0 4px; font-size: .9em; white-space: nowrap; }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; display: grid; gap: 8px; align-content: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; display: grid; gap: 10px; align-content: start; }
 .bul { padding-inline-start: 18px; display: grid; gap: 5px; }
-.sec { display: grid; gap: 10px; }
+.sec { display: grid; gap: 12px; }
 .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
-
-/* Team home */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+.two h2.watch, .detail h4.watch { color: var(--watch); } .two h2.good, .detail h4.good { color: var(--good); }
+.up, .t-up { color: var(--good); } .down, .t-dn { color: var(--concern); }
+.up, .down { font-weight: 700; }
 .home-head { display: grid; gap: 4px; }
-.week { display: grid; gap: 10px; }
-.week .count { font-size: 1.05rem; font-weight: 700; }
-.roll { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.roll a { display: inline-flex; gap: 5px; align-items: center; text-decoration: none; border-radius: 999px; padding: 2px 11px; font-size: .86rem; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
-.roll a.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.team { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
-.tc { display: grid; gap: 8px; align-content: start; height: 100%; text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-inline-start: 6px solid var(--talk); border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow); }
-.tc:hover { border-color: var(--accent); border-inline-start-color: var(--talk); }
-.tc .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.tc .who { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
-.tc .who b { font-size: 1.15rem; }
-.tc .snap { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tc .pat { font-size: .86rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tc .foot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-block-start: auto; }
+.back { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; font-size: .9rem; font-weight: 600; text-decoration: none; color: var(--accent); }
+
+/* Rating squares: dark red (1) to green (5); trend arrow, faded when stale, hatched on one Evidence, a corner mark for the Commander's. */
+.rc { display: inline-grid; place-items: center; width: 30px; height: 26px; border-radius: 4px; font-family: var(--mono); font-weight: 600; font-size: .85rem; position: relative; flex: none; }
+.rc.r0 { background: var(--r0); color: var(--r0-ink); }
+.rc.r1 { background: var(--r1); color: var(--r1-ink); } .rc.r2 { background: var(--r2); color: var(--r2-ink); }
+.rc.r3 { background: var(--r3); color: var(--r3-ink); } .rc.r4 { background: var(--r4); color: var(--r4-ink); }
+.rc.r5 { background: var(--r5); color: var(--r5-ink); }
+.rc .tr { position: absolute; inset-block-start: -7px; inset-inline-start: -5px; font-style: normal; font-size: .7rem; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 50%; width: 15px; height: 15px; display: grid; place-items: center; line-height: 1; }
+.rc.stale { opacity: .38; }
+.rc.thin { background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / .38) 4px 6px); }
+.rc.cmd::after { content: ""; position: absolute; inset-block-end: 2px; inset-inline-end: 2px; width: 6px; height: 6px; border-radius: 1px; background: currentColor; }
+.rc.key { width: 22px; height: 20px; }
+.rc.gm { width: 40px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; font-size: .8rem; color: var(--muted); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+
+.pbtn { min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: 600 .88rem var(--body); text-decoration: none; cursor: pointer; }
+.pbtn.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* Overview: header counts, then a lane per Status of tiles that scroll sideways; a tile opens its panel under the lane. */
+.board { gap: 22px; }
+.bhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.bhead > div:first-child { display: grid; gap: 2px; }
+.kpis { display: flex; gap: 10px; flex-wrap: wrap; }
+.kpi { display: grid; padding: 8px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); min-width: 120px; }
+.kpi b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 1.4rem; line-height: 1.2; }
+.kpi span { font-size: .78rem; color: var(--muted); }
+.lane { display: grid; gap: 10px; min-width: 0; }
+.lane.concern { --lc: var(--concern); } .lane.watch { --lc: var(--watch); } .lane.good { --lc: var(--good); } .lane.none { --lc: var(--muted); }
+.lane h2 { display: flex; gap: 10px; align-items: center; font-size: .95rem; font-weight: 600; color: var(--lc); }
+.lane h2 .mono { color: var(--muted); font-weight: 500; }
+.lane h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.tiles { list-style: none; padding: 0 0 4px; display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; }
+.tiles > li { flex: 0 0 200px; }
+.tile { width: 100%; min-height: 200px; cursor: pointer; font: inherit; color: var(--fg); text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: background .15s ease; }
+.tile:hover, .tile[aria-expanded="true"] { background: var(--surface-2); }
+.tile[aria-expanded="true"] { border-color: var(--tc); }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
+.tile .ci { width: 64px; height: 64px; border-radius: 50%; display: grid; place-content: center; justify-items: center; line-height: 1.1; }
+.tile .ci b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1.25rem; line-height: 1; }
+.tile .ci span { font-size: .62rem; }
+.tile .nm { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.tile .nm b { font-size: 1.15rem; overflow-wrap: anywhere; }
+.bar5 { display: flex; gap: 3px; width: 100%; }
+.bar5 i { flex: 1; height: 8px; border-radius: 4px; }
+.tile .avg { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .82rem; font-weight: 600; }
+.tile .pt { width: 100%; font-size: .78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--tc); border-radius: 16px; padding: 20px 22px; display: grid; gap: 16px; box-shadow: var(--shadow); }
+.d-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.d-head .who { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+.d-head h3 { font-size: 1.5rem; line-height: 1.2; }
+.d-head .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.d-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 22px; }
+.d-col { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.detail h4 { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.strow { display: grid; grid-template-columns: minmax(0, 1fr) 40px 84px 46px; gap: 10px; align-items: center; font-size: .9rem; }
+.spark { width: 84px; height: 24px; display: block; }
+.dlt { font-family: var(--mono); font-size: .78rem; text-align: end; }
+.foot { display: grid; gap: 8px; }
 .gone { font-size: .82rem; color: var(--muted); }
 
-/* Trainee page */
-.switch { display: flex; gap: 6px; overflow-x: auto; padding-block-end: 6px; list-style: none; padding-inline: 0; }
-.switch a { flex: none; display: inline-flex; gap: 6px; align-items: center; text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: .86rem; white-space: nowrap; }
-.switch a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.switch a.home { font-weight: 700; color: var(--accent); }
-.switch i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.hdr { display: grid; gap: 8px; }
-.hdr .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.snap-text { font-size: 1.08rem; max-width: 68ch; }
+/* Trainee page: Talk-coloured band, stat tiles, chart and weekly rhythm, Skills by group, Mind, Tests, next Talk, timeline. */
+.file { gap: 22px; }
+.f-band { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-wrap: wrap; }
+.f-days { flex: 0 0 160px; display: grid; place-content: center; justify-items: center; padding: 20px; text-align: center; background: var(--r0); color: var(--r0-ink); }
+.f-days b { font-family: var(--mono); font-weight: 600; font-size: 2.7rem; line-height: 1; }
+.f-days span { font-size: .8rem; }
+.f-id { flex: 1 1 400px; padding: 20px 24px; display: grid; gap: 8px; align-content: center; min-width: 0; }
+.f-id .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.f-snap { font-size: 1.05rem; max-width: 70ch; }
+.G-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.G-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 2px; align-content: start; }
+.G-tile .lbl { font-size: .82rem; color: var(--muted); }
+.G-tile .val { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 1.7rem; font-weight: 600; line-height: 1.2; }
+.G-tile .delta { font-size: .82rem; color: var(--muted); }
+.f-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
+.f-chart { flex: 999 1 560px; } .f-rhythm { flex: 1 1 320px; }
+.G-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
+.G-key span { display: inline-flex; gap: 6px; align-items: center; }
+.G-key i { display: inline-block; width: 18px; height: 3px; border-radius: 1px; }
+.lc { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.G-tbl { overflow-x: auto; margin-block-start: 8px; }
+.G-tbl table { border-collapse: collapse; font-size: .8rem; }
+.G-tbl td, .G-tbl th { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: center; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.G-tbl th { font-family: var(--body); font-weight: 600; }
+#tip { position: fixed; z-index: 60; pointer-events: none; background: var(--fg); color: var(--bg); font-size: .8rem; padding: 6px 9px; border-radius: 6px; box-shadow: var(--shadow); display: grid; gap: 1px; max-width: 240px; }
+#tip[hidden] { display: none; }
+.rh { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(20px, 1fr); gap: 6px; overflow-x: auto; padding-block-end: 4px; }
+.rw { display: grid; gap: 6px; justify-items: center; align-content: start; font-size: .7rem; color: var(--muted); }
+.rb { width: 100%; min-height: 86px; border-radius: 8px; background: var(--surface-2); display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: center; gap: 4px; padding: 6px 3px; }
+.rb.none { background: color-mix(in srgb, var(--concern) 20%, var(--surface)); }
+.rb .t { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
+.rb .o { width: 9px; height: 9px; border-radius: 2px; background: var(--muted); }
+.rkey { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .78rem; color: var(--muted); }
+.rkey span { display: inline-flex; gap: 6px; align-items: center; }
+.rkey i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.rkey .t { border-radius: 50%; background: var(--accent); } .rkey .o { width: 9px; height: 9px; border-radius: 2px; background: var(--muted); }
+.rkey .none { background: color-mix(in srgb, var(--concern) 20%, var(--surface)); }
+.sum { display: grid; gap: 2px; }
+.f-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.f-stage { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.f-stage h3 { display: flex; justify-content: space-between; gap: 10px; margin-block-end: 4px; }
+.f-sk { display: grid; grid-template-columns: minmax(0, 1fr) 34px auto 3.6em; gap: 8px; align-items: center; min-height: 30px; }
+.f-sk .lbl { font-size: .88rem; }
+.f-sk .n { font-size: .72rem; color: var(--muted); text-align: end; }
+.prev { display: flex; gap: 2px; min-width: 12px; }
+.prev i { width: 8px; height: 14px; border-radius: 2px; opacity: .55; }
+.mind { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.mind .warn { color: var(--concern); font-weight: 600; }
+.tests { display: grid; gap: 6px; }
+.tests .row { display: grid; grid-template-columns: 3.2em minmax(0, 9em) 1fr 2.6em; gap: 10px; align-items: center; font-size: .88rem; }
+.tests .track { height: 14px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.tests .bar { height: 100%; background: var(--accent); border-radius: 4px; }
+.tests .v { font-weight: 700; text-align: end; }
+.f-bot { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.f-bot > div, .f-bot > section { min-width: 0; }
+.f-next { flex: 1 1 340px; display: grid; gap: 16px; }
+.f-tl { flex: 1 1 460px; }
 .next { list-style: none; padding: 0; display: grid; gap: 10px; }
 .next li { display: grid; gap: 2px; border-inline-start: 3px solid var(--accent); padding-inline-start: 12px; }
 .next .goal { font-weight: 700; }
@@ -109,29 +212,8 @@ summary { cursor: pointer; }
 .check { list-style: none; padding: 0; display: grid; gap: 6px; }
 .check li { display: flex; gap: 8px; align-items: baseline; }
 .check li::before { content: ""; width: 11px; height: 11px; border: 1.5px solid var(--muted); border-radius: 3px; flex: none; transform: translateY(1px); }
-.mind { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 14px; }
-.mind .warn { color: var(--concern); font-weight: 600; }
-.sum { display: grid; gap: 2px; }
-.stage { display: grid; gap: 6px; padding-block: 10px; border-top: 1px solid var(--line); }
-.stage:first-of-type { border-top: 0; padding-block-start: 0; }
-.stage .st { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-.stage .st b { font-size: .98rem; }
-.sks { display: flex; flex-wrap: wrap; gap: 6px 8px; list-style: none; padding: 0; }
-.sk { display: inline-flex; gap: 7px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px 3px 3px; font-size: .88rem; background: var(--bg); }
-[dir="rtl"] .sk { padding: 3px 3px 3px 9px; }
-.sk.stale { opacity: .6; }
-.rc { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; font-weight: 700; font-size: .85rem; flex: none; }
-.rc.r1 { background: var(--r1); color: var(--r1-ink); } .rc.r2 { background: var(--r2); color: var(--r2-ink); }
-.rc.r3 { background: var(--r3); color: var(--r3-ink); } .rc.r4 { background: var(--r4); color: var(--r4-ink); }
-.rc.r5 { background: var(--r5); color: var(--r5-ink); }
-.up { color: var(--good); font-weight: 700; } .down { color: var(--concern); font-weight: 700; }
-.tests { display: grid; gap: 6px; }
-.tests .row { display: grid; grid-template-columns: 3.2em minmax(0, 9em) 1fr 2.6em; gap: 10px; align-items: center; font-size: .88rem; }
-.tests .track { height: 14px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
-.tests .bar { height: 100%; background: var(--accent); border-radius: 4px; }
-.tests .v { font-weight: 700; text-align: end; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 2px 11px; font: inherit; font-size: .8rem; cursor: pointer; }
+.chip { min-height: 36px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 0 12px; font: inherit; font-size: .8rem; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .feed { list-style: none; padding: 0; display: grid; }
 .feed li { display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
@@ -140,6 +222,7 @@ summary { cursor: pointer; }
 .feed .what { min-width: 0; display: grid; gap: 3px; }
 .feed .hd { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .kind { font-size: .72rem; font-weight: 600; padding: 1px 7px; border-radius: 3px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.kind.status { color: var(--fg); }
 details.sec > summary h2 { display: inline; }
 details.sec > summary { margin-block-end: 2px; }
 
@@ -176,9 +259,11 @@ body.locked .fab { display: none; }
 .add-list .x { grid-row: 1 / span 2; grid-column: 2; background: none; border: 0; color: var(--muted); cursor: pointer; font: inherit; font-size: .8rem; padding: 2px 4px; }
 </style>
 
+
 <main class="page" dir="rtl" lang="he" id="app">
   <header class="home-head"><h1>מעקב חניכים</h1><p class="muted">טוען את המחזור…</p></header>
 </main>
+<div id="tip" dir="rtl" lang="he" hidden></div>
 <div id="add" dir="rtl" lang="he" hidden>
   <button class="fab" id="add-open" type="button" aria-label="עדכון חדש">+<span class="badge" id="add-badge" hidden></span></button>
   <div class="add-bg" id="add-sheet" hidden>
@@ -198,6 +283,7 @@ body.locked .fab { display: none; }
     </form>
   </div>
 </div>
+
 
 <script type="module">
 // Pure derivation module of the dashboard page: every view computes from these, nothing else.
@@ -447,7 +533,7 @@ function skillsView(card, { skills, today }) {
     const rated = [];
     for (const k of g.skills) {
       const r = rating(card.skills?.[k.id], today);
-      if (r) rated.push({ id: k.id, name: k.name, rating: r });
+      if (r) rated.push({ id: k.id, name: k.name, rating: r, earlier: earlierOf(card.skills[k.id], r) });
       else if (!k.archived) unrated.push(k.name);
     }
     const was = mean(g.skills.map((k) => ratingAt(card.skills?.[k.id]?.a ?? [], then)).filter(Boolean).map((r) => r.score));
@@ -457,7 +543,8 @@ function skillsView(card, { skills, today }) {
   // A rated Skill the framework doesn't name can't be resolved: shown, as the marker.
   const known = new Set(groups.flatMap((g) => g.skills.map((k) => k.id)));
   const unknown = Object.keys(card.skills ?? {}).filter((id) => !known.has(id))
-    .map((id) => ({ id, name: MARK, rating: rating(card.skills[id], today) })).filter((k) => k.rating);
+    .map((id) => ({ id, name: MARK, rating: rating(card.skills[id], today) })).filter((k) => k.rating)
+    .map((k) => ({ ...k, earlier: earlierOf(card.skills[k.id], k.rating) }));
   if (unknown.length) shown.push({ id: null, name: MARK, mean: mean(unknown.map((k) => k.rating.score)), delta: null, rated: unknown });
   const all = shown.flatMap((g) => g.rated);
   const names = (list) => list.map((k) => k.name);
@@ -466,12 +553,21 @@ function skillsView(card, { skills, today }) {
   return {
     groups: shown,
     unrated,
+    coverage: { rated: all.length, total: all.length + unrated.length, stale: all.filter((k) => k.rating.stale).length },
     summary: all.length ? {
       weakest: low <= 3 ? names(all.filter((k) => k.rating.score === low)) : [],
       strongest: high >= 4 && high > low ? names(all.filter((k) => k.rating.score === high)) : [],
       falling: names(all.filter((k) => k.rating.trend < 0)),
     } : null,
   };
+}
+
+// The scores of the Assessments before the one that is the Rating now, oldest first (last four): never
+// newer ones, e.g. agent Assessments after a Commander Rating that still wins.
+function earlierOf(skill, r) {
+  const list = (skill?.a ?? []).filter(([, , by]) => by !== 'trainee');
+  const now = r ? list.findLastIndex(([d, , by]) => d === r.date && by === r.author) : -1;
+  return now >= 0 ? list.slice(0, now).slice(-4).map(([, v]) => v) : [];
 }
 
 // Scored Tests in date order, as [{id, name, score, date}].
@@ -483,9 +579,10 @@ function testScores(evidence) {
 
 // The Trainee page: everything it shows, from the card plus `skills` (meta/skills), `preset`,
 // `teams`, the Trainee's live `evidence` and `changes` (null while loading), their `sensitive`
-// records and their Mind page text (`mind`: undefined while loading, null when there is none).
+// records and their Mind page text (`mind`: undefined while loading, null when there is none);
+// also `cards` (every card, for the team line) and `start` (the Cycle start, for the weekly series).
 // `kind` filters the timeline. A Trainee who left is read-only: no Talk chip.
-function traineePage(card, { skills, preset, teams = [], evidence, changes, sensitive = [], mind, today, talk, kind }) {
+function traineePage(card, { skills, preset, teams = [], cards = [], start, evidence, changes, sensitive = [], mind, today, talk, kind }) {
   const left = isActive(card) ? null : card.left ?? { date: null };
   const days = left ? null : daysSince(card.lastTalk, today);
   const project = (id) => preset?.projects?.find((p) => p.id === id)?.name ?? MARK;
@@ -494,6 +591,9 @@ function traineePage(card, { skills, preset, teams = [], evidence, changes, sens
   const items = (k) => (card.items ?? []).filter((i) => i.kind === k).map(own);
   const notes = [...(card.discipline ?? [])].reverse().map((d) => ({ ...d, treatment: live?.find((e) => e.id === d.id)?.treatment ?? null }));
   const feed = timeline(evidence, [], { preset, kind });
+  const withParts = (e) => ({ ...e, parts: inlinePersonal(e.text, e.id, sensitive) });
+  // The overview panel's last three: Evidence and Status changes together.
+  const recent = timeline(evidence, changes, { preset })?.entries.slice(0, 3).map(withParts) ?? null;
   return {
     id: card.id,
     name: card.name,
@@ -508,12 +608,124 @@ function traineePage(card, { skills, preset, teams = [], evidence, changes, sens
     next: (card.nextTalk?.questions ?? []).map(nextTalkItem),
     followups: (card.followups ?? []).map(own),
     mind: mind == null ? mind : mindSections(mind),
+    pattern: firstPattern(mind),
     skills: skillsView(card, { skills, today }),
+    trend: groupTrend(card, { skills, start, today }),
+    series: teamSeries(card, { cards, skills, start, today }),
+    rhythm: rhythm(evidence, { start, today }),
+    recent,
     tests: testScores(evidence),
     items: { improve: items('improve'), keep: items('keep') },
     discipline: notes,
-    timeline: feed && { ...feed, entries: feed.entries.map((e) => ({ ...e, parts: inlinePersonal(e.text, e.id, sensitive) })) },
+    timeline: feed && { ...feed, entries: feed.entries.map(withParts) },
     history: changes ? timeline([], changes, {}).entries : null,
+  };
+}
+
+// ---------- Weeks, trends and the overview ----------
+
+// The mean Rating over `ids` as of the end of `day`, or null when none is rated by then.
+function meanAt(card, ids, day) {
+  return mean(ids.map((id) => ratingAt(card.skills?.[id]?.a ?? [], day)).filter(Boolean).map((r) => r.score));
+}
+
+const skillIds = (skills) => (skills?.groups ?? []).flatMap((g) => g.skills.map((k) => k.id));
+
+// Cycle weeks up to today: week w ends start + 7w − 1 days, the current one today.
+const cycleFrom = (start, today) => (start && start <= today ? start : today);
+function cycleWeeks(start, today) {
+  const from = cycleFrom(start, today);
+  const n = Math.floor(daysSince(from, today) / 7) + 1;
+  return Array.from({ length: n }, (_, i) => {
+    const end = shiftDate(from, 7 * (i + 1) - 1);
+    return { week: i + 1, end: end < today ? end : today };
+  });
+}
+
+// Per Skill group (Stages, then Interpersonal): the mean Rating today, the mean at each of the last
+// `weeks` Cycle week ends (oldest first, null = nothing rated yet), and the change across that window
+// (null unless rated now and in an earlier week of it).
+function groupTrend(card, { skills, start, today, weeks = 6 }) {
+  const ends = cycleWeeks(start, today).slice(-weeks).map((w) => w.end);
+  return [...(skills?.groups ?? [])].sort((a, b) => a.order - b.order).map((g) => {
+    const ids = g.skills.map((k) => k.id);
+    const series = ends.map((day) => meanAt(card, ids, day));
+    const now = series.at(-1);
+    const from = series.findIndex((v) => v !== null);
+    return { id: g.id, name: g.name, mean: now, series, change: now !== null && from >= 0 && from < series.length - 1 ? now - series[from] : null };
+  });
+}
+
+// The Trainee against the team, per Cycle week: the mean Rating over all Skills at each week end (the
+// last ends today). The team line is the mean of the active Trainees' values; `average` is this
+// Trainee's mean now, its change over 28 days and the team's mean now. null = nothing rated yet.
+function teamSeries(card, { cards, skills, start, today }) {
+  const ids = skillIds(skills);
+  const weeks = cycleWeeks(start, today);
+  const lineOf = (c) => weeks.map((w) => meanAt(c, ids, w.end));
+  const lines = cards.filter(isActive).map(lineOf);
+  const team = weeks.map((_, i) => mean(lines.map((l) => l[i]).filter((v) => v !== null)));
+  const me = lineOf(card);
+  const now = me.at(-1);
+  const was = meanAt(card, ids, shiftDate(today, -28));
+  return { weeks: weeks.map((w) => w.week), me, team, average: { now, delta: now !== null && was !== null ? now - was : null, team: team.at(-1) } };
+}
+
+// Per Cycle week: the Talks and the other Evidence dated in it (a date outside the Cycle counts in the
+// nearest week), with the totals and the newest item. null while the Evidence loads.
+function rhythm(evidence, { start, today }) {
+  if (!evidence) return null;
+  const live = evidence.filter((e) => e.retracted === false);
+  const from = cycleFrom(start, today);
+  const weeks = cycleWeeks(start, today).map((w) => ({ week: w.week, talks: 0, other: 0 }));
+  for (const e of live) weeks[Math.min(Math.floor(daysSince(from, e.date) / 7), weeks.length - 1)][e.kind === 'talk' ? 'talks' : 'other']++;
+  const last = [...live].sort(byDayDesc)[0];
+  return {
+    weeks,
+    talks: live.filter((e) => e.kind === 'talk').length,
+    total: live.length,
+    last: last ? { label: KIND_LABELS[last.kind] ?? last.kind, date: last.date } : null,
+  };
+}
+
+// The overview page: header counts and one lane per Status (those needing care first, no Status
+// last), a tile per active Trainee, reddest first. A tile carries the Talk circle's data, the mean
+// Rating per group, the overall mean with its change over 28 days, and the first next-Talk goal.
+// Counts: Talks this week (`talks`, as on the team home), Trainees at or past the red Talk threshold
+// (none yet counts), those in an evaluation stage, and the team's mean and its mean change. Trainees
+// who left only by id and name, to link to their page.
+function overview(cards, { skills, start, today, talk, minds = {} }) {
+  const home = teamHome(cards, { talk, today, minds });
+  const red = talk.red ?? DEFAULT_TALK.red;
+  const all = skillIds(skills);
+  const then = shiftDate(today, -28);
+  const tiles = home.cards.map((it) => {
+    const c = cards.find((x) => x.id === it.id);
+    const avg = meanAt(c, all, today);
+    const was = meanAt(c, all, then);
+    const first = c.nextTalk?.questions?.[0];
+    const item = first ? nextTalkItem(first) : null;
+    return {
+      id: it.id, name: it.name, days: it.days, color: it.color, evalStage: it.evalStage,
+      lane: STATUS_LABELS[it.status?.value] ? it.status.value : 'none',
+      stages: groupTrend(c, { skills, start, today, weeks: 1 }).map(({ id, name, mean }) => ({ id, name, mean })),
+      avg,
+      delta: avg !== null && was !== null ? avg - was : null,
+      point: item ? item.goal ?? item.question : null,
+    };
+  });
+  const lanes = [['concern', STATUS_LABELS.concern], ['watch', STATUS_LABELS.watch], ['good', STATUS_LABELS.good], ['none', 'ללא סטטוס']]
+    .map(([key, label]) => ({ key, label, tiles: tiles.filter((t) => t.lane === key) })).filter((l) => l.tiles.length);
+  return {
+    week: cycleWeek(start, today),
+    count: tiles.length,
+    talks: home.week,
+    overdue: tiles.filter((t) => t.days === null || t.days >= red).length,
+    red,
+    evaluating: tiles.filter((t) => t.evalStage).length,
+    team: { now: mean(tiles.map((t) => t.avg).filter((v) => v !== null)), delta: mean(tiles.map((t) => t.delta).filter((v) => v !== null)) },
+    lanes,
+    left: cards.filter((c) => !isActive(c)).map(({ id, name }) => ({ id, name })),
   };
 }
 
@@ -521,12 +733,14 @@ const statusOf = ({ status: s }) => (s ? { value: s.value, label: STATUS_LABELS[
 const mean = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 
 const app = document.getElementById('app');
+const tip = document.getElementById('tip');
 const state = {
   ready: false, failed: false, meta: {}, settings: null, cards: [], teams: [],
   minds: null, // {tid: Mind page text}; null while loading
   evidence: null, evidenceFailed: false, changes: null, changesFailed: false, sensitive: null, sensitiveFailed: false, // the open Trainee's
   kind: 'all', // the timeline's filter
-  open: { feed: true }, // which <details> are open, kept across live updates
+  tableOpen: false, // the chart's table view
+  open: {}, // which <details> are open, kept across live updates
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
@@ -545,20 +759,27 @@ const archivedBanner = () => (archiveOf(state.meta.cycle)
 const ddmm = (d) => esc(`${String(d).slice(8, 10)}/${String(d).slice(5, 7)}`);
 const talkOf = () => state.settings?.talk ?? DEFAULT_TALK;
 
-// `#t-…` (and the older `#file:t-…`) opens that Trainee's page; anything else is the team.
+// `#t-…` (and the older `#file:t-…`) opens that Trainee's page; `#open:t-…` their panel under
+// their lane on the overview; anything else is the overview.
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)).replace(/^file:/, '');
-  return /^t-[a-z0-9]+$/.test(h) ? h : null;
+  const h = decodeURIComponent(location.hash.slice(1));
+  const id = /^t-[a-z0-9]+$/;
+  if (h.startsWith('open:')) return id.test(h.slice(5)) ? { open: h.slice(5) } : {};
+  const file = h.replace(/^file:/, '');
+  return id.test(file) ? { file } : {};
 }
 
-// An unchanged page is left alone; a redraw keeps the focused element by id.
+// Draws the page: `cls` is its layout (`page` = notes, `page board` = the overview, `page file`). An
+// unchanged page is left alone; a redraw keeps the focused element by id and each lane's sideways scroll.
 let shownApp = '';
 function paint(cls, html) {
   if (cls === app.className && html === shownApp) return;
   const focused = app.contains(document.activeElement) ? document.activeElement.id : null;
+  const lanes = [...app.querySelectorAll('[data-lane]')].map((l) => [l.dataset.lane, l.scrollLeft]);
   app.className = cls;
   app.innerHTML = html;
   shownApp = html;
+  for (const [lane, left] of lanes) { const l = app.querySelector(`[data-lane="${lane}"]`); if (l) l.scrollLeft = left; }
   if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
 }
 
@@ -569,45 +790,198 @@ function note(title, text) {
 const pill = (s) => (s
   ? `<span class="pill ${esc(s.value)}" title="${esc(`${s.by === 'commander' ? 'קבע המפקד' : 'הערכת הסוכן'}: ${s.reason ?? ''}`)}"><span class="dot"></span>${esc(s.label)}</span>`
   : '');
-const chipOf = (days, color) => (color
-  ? `<span class="days num" style="background:${color.bg};color:${color.ink}" title="ימים מאז השיחה האחרונה">${days === null ? 'טרם שיחה' : days === 0 ? 'שיחה היום' : `${days} ימים`}</span>`
-  : '');
 const det = (id, summary, body, cls = 'sec') => `<details class="${cls}" id="d-${id}"${state.open[id] ? ' open' : ''}><summary>${summary}</summary>${body}</details>`;
 
-// ---------- Team home ----------
-function homeHtml(cycle) {
-  const today = pageToday();
-  const h = teamHome(state.cards, { talk: talkOf(), today, minds: state.minds ?? {} });
-  const weeks = state.meta.preset?.schedule?.length;
-  const head = `<header class="home-head"><h1>${esc(cycle.name)}</h1>
-      <p class="muted">שבוע <span class="num">${cycleWeek(cycle.start, today)}${weeks ? ` מתוך ${weeks}` : ''}</span></p></header>`;
-  if (!h.cards.length) {
-    return `${head}<p class="note">עוד אין חניכים במחזור. אפשר להוסיף בצ'אט: "תוסיף חניכה בשם נועה".</p>${h.left.length ? `<p class="gone">עזבו: ${h.left.map(esc).join(', ')}</p>` : ''}`;
-  }
-  const week = `<section class="panel week" aria-label="שיחות השבוע">
-      <p class="count">שיחות השבוע <span class="num">${h.week.done}/${h.week.total}</span>
-        <span class="small muted" style="font-weight:400">${h.week.missing.length ? `· עוד לא דיברת השבוע עם ${h.week.missing.map(esc).join(', ')}` : '· דיברת עם כולם ב-7 הימים האחרונים'}</span></p>
-      <ul class="roll">${[...h.cards].reverse().map((c) => {
-        const done = c.days !== null && c.days < 7;
-        return `<li><a class="${done ? 'done' : ''}" href="#${esc(c.id)}" title="${c.days === null ? 'טרם שיחה' : `שיחה אחרונה לפני ${c.days} ימים`}">${done ? '✓ ' : ''}${esc(c.name)}</a></li>`;
-      }).join('')}</ul>
-    </section>`;
-  const cards = h.cards.map((c) => `<li><a class="tc" id="c-${esc(c.id)}" href="#${esc(c.id)}" style="--talk:${c.color.bg}">
-      <span class="top"><span class="who"><b>${esc(c.name)}</b>${pill(c.status)}${c.evalStage ? `<span class="evtag">${esc(c.evalStage)}</span>` : ''}</span>${chipOf(c.days, c.color)}</span>
-      ${c.snapshot ? `<span class="snap">${redact(c.snapshot)}</span>` : '<span class="muted small">עוד אין תמונת מצב.</span>'}
-      ${c.pattern ? `<span class="pat"><span class="tag">דפוס חוזר</span> ${esc(c.pattern)}</span>` : ''}
-      ${c.followups ? `<span class="foot small muted"><span class="num">${c.followups}</span> ${c.followups === 1 ? 'נקודה פתוחה לבדוק' : 'נקודות פתוחות לבדוק'}</span>` : ''}
-    </a></li>`).join('');
-  return `${head}${week}<ul class="team">${cards}</ul>${h.left.length ? `<p class="gone">עזבו: ${h.left.map((n, i) => {
-    const c = state.cards.filter((x) => !isActive(x))[i];
-    return c ? `<a href="#${esc(c.id)}">${esc(c.name)}</a>` : esc(n);
-  }).join(', ')}</p>` : ''}`;
+const rn = (v) => Math.max(1, Math.min(5, Math.round(v)));
+const f1 = (v) => (v === null || v === undefined ? '—' : v.toFixed(1));
+const signed = (v) => (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
+const rVar = (v) => `var(--r${rn(v)})`;
+// A Rating square: dark red (1) to green (5), ↑/↓ Trend, faded when stale, hatched when it rests on one
+// Evidence, a small square when the Commander set it.
+function square(r, name) {
+  const score = Number(r.score);
+  const cls = ['rc', `r${score}`, r.stale && 'stale', r.n <= 1 && 'thin', r.author === 'commander' && 'cmd'].filter(Boolean).join(' ');
+  const arrow = r.trend > 0 ? '↑' : r.trend < 0 ? '↓' : '';
+  const title = `${name}: ${score}/5 · ${r.author === 'commander' ? 'דירוג מפקד' : 'הערכת הסוכן'} · ${ddmm(r.date)} · ${r.n} תיעודים${r.stale ? ' · ישן' : ''}${arrow ? ` · ${arrow === '↑' ? 'עלה' : 'ירד'} מול לפני 4 שבועות` : ''}`;
+  return `<span class="${cls}" title="${esc(title)}" role="img" aria-label="${esc(title)}">${score}${arrow ? `<i class="tr" aria-hidden="true">${arrow}</i>` : ''}</span>`;
+}
+// A mean of Ratings (a whole group): the square coloured by its rounded value, or gray with none.
+const meanSquare = (m, name) => (m === null
+  ? '<span class="rc r0 gm" title="אין תיעוד עדיין">·</span>'
+  : `<span class="rc r${rn(m)} gm" role="img" aria-label="${esc(`${name}: ${f1(m)}`)}">${f1(m)}</span>`);
+// A change as ▲/▼ with its size, "·" when about none, nothing when unknown.
+const trendHtml = (d) => (d === null || d === undefined ? ''
+  : d >= 0.05 ? `<span class="t-up">▲ ${d.toFixed(1)}</span>`
+    : d <= -0.05 ? `<span class="t-dn">▼ ${Math.abs(d).toFixed(1)}</span>` : '<span class="muted">· 0.0</span>');
+
+const LEGEND = `<div class="legend">
+  <span>${[1, 2, 3, 4, 5].map((v) => `<span class="rc key r${v}">${v}</span>`).join('')}</span>
+  <span><span class="rc key r3"><i class="tr">↑</i></span> מגמה מול לפני 4 שבועות</span>
+  <span><span class="rc key r3 stale"></span> ישן (מעל 6 שבועות)</span>
+  <span><span class="rc key r3 cmd"></span> דירוג מפקד</span>
+  <span><span class="rc key r3 thin"></span> תיעוד אחד בלבד</span>
+</div>`;
+
+// What both views say about the next Talk: goals with their question and basis, then the open Follow-ups.
+const nextHtml = (p) => `${p.next.length ? `<ol class="next">${p.next.map((q) => `<li>${q.goal ? `<span class="goal">${esc(q.goal)}</span>` : ''}<span class="ask">${q.goal ? `„${esc(q.question)}”` : esc(q.question)}</span>${q.basis ? `<span class="small muted">${esc(q.basis)}</span>` : ''}</li>`).join('')}</ol>` : ''}
+  ${p.followups.length ? `<h3>לבדוק</h3><ul class="check">${p.followups.map((x) => `<li><span>${own(x)} <span class="small muted num">מ-${ddmm(x.date)}</span></span></li>`).join('')}</ul>` : ''}
+  ${p.next.length || p.followups.length ? '' : '<p class="muted">אין עדיין הצעות לשיחה ואין נקודות פתוחות.</p>'}`;
+const list = (items) => (items.length
+  ? items.map((i) => `<li>${own(i)}${i.by === 'agent' ? ' <span class="tag">הצעה</span>' : ''}</li>`).join('')
+  : '<li class="muted">—</li>');
+
+// One timeline entry (Evidence with its personal parts in place, or a Status change).
+const feedItem = (e) => {
+  const head = e.kind === 'status'
+    ? `<b>${e.from ? `${esc(e.from)} ← ` : 'נקבע: '}${esc(e.to)}</b><span class="tag">${e.by === 'commander' ? 'מפקד' : 'הערכה'}</span>`
+    : e.detail ? `<span class="small muted">${redact(e.detail)}</span>` : '';
+  const text = e.parts ? e.parts.map((x) => (x.personal ? `<span class="own" title="אישי">${esc(x.text)}</span>` : redact(x.text))).join('') : redact(e.text);
+  return `<li><span class="when num">${ddmm(e.date)}</span><div class="what"><div class="hd"><span class="kind${e.kind === 'status' ? ' status' : ''}">${esc(e.label)}</span>${head}</div>
+    ${e.text ? `<p>${text}</p>` : ''}</div></li>`;
+};
+
+// ---------- Overview: lanes of tiles ----------
+const tileHtml = (t, on) => {
+  const point = t.point ?? 'אין הצעות לשיחה';
+  return `<li><button type="button" class="tile" id="tile-${esc(t.id)}" data-open="${esc(t.id)}" aria-expanded="${on}"${on ? ` aria-controls="p-${esc(t.id)}"` : ''} style="--tc:${t.color.bg}">
+    <span class="ci" style="background:${t.color.bg};color:${t.color.ink}">${t.days === null ? '<b>—</b><span>טרם שיחה</span>' : `<b>${t.days}</b><span>ימים</span>`}</span>
+    <span class="nm"><b>${esc(t.name)}</b>${t.evalStage ? `<span class="evtag">${esc(t.evalStage)}</span>` : ''}</span>
+    <span class="bar5" role="img" aria-label="${esc(t.stages.map((s) => `${s.name} ${f1(s.mean)}`).join(', '))}">${t.stages.map((s) => `<i title="${esc(`${s.name}: ${f1(s.mean)}`)}" style="background:${s.mean === null ? 'var(--r0)' : rVar(s.mean)}"></i>`).join('')}</span>
+    <span class="avg"><bdi>${f1(t.avg)}</bdi> ${trendHtml(t.delta)}</span>
+    <span class="pt" title="${esc(point)}">${esc(point)}</span>
+  </button></li>`;
+};
+
+// A trend line, oldest week at the right (Cycle start on the right, as in the charts); gaps where unrated.
+function spark(vals, color) {
+  const x = (i) => 82 - (vals.length > 1 ? i / (vals.length - 1) : 0) * 80;
+  const y = (v) => 22 - (v - 1) * 5;
+  const d = vals.map((v, i) => (v === null ? '' : `${vals[i - 1] == null ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)).join('');
+  const lone = vals.map((v, i) => (v !== null && vals[i - 1] == null && vals[i + 1] == null ? `<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="${color}"/>` : '')).join('');
+  return `<svg class="spark" viewBox="0 0 84 24" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${lone}</svg>`;
+}
+
+// The panel under a lane for the open Trainee.
+function panelHtml(p) {
+  const count = state.evidenceFailed ? 'התיעודים לא נטענו' : p.rhythm === null ? 'טוען…' : `${p.rhythm.total} תיעודים`;
+  const stages = p.trend.map((s) => `<div class="strow"><span>${esc(s.name)}</span>${meanSquare(s.mean, s.name)}${spark(s.series, s.change < 0 ? 'var(--concern)' : 'var(--s1)')}<span class="dlt">${trendHtml(s.change)}</span></div>`).join('');
+  const recent = p.recent ? (p.recent.length ? `<ul class="feed">${p.recent.map(feedItem).join('')}</ul>` : '<p class="muted small">עוד אין תיעודים.</p>')
+    : `<p class="muted small">${state.evidenceFailed ? 'לא נטען' : 'טוען…'}</p>`;
+  return `<article class="detail" id="p-${esc(p.id)}" aria-label="${esc(`פרטי ${p.name}`)}" style="--tc:${p.color.bg}">
+    <div class="d-head">
+      <div class="who"><h3>${esc(p.name)}</h3>${pill(p.status)}${p.evalStage ? `<span class="evtag">${esc(p.evalStage)}</span>` : ''}
+        <span class="small muted">${p.lastTalk ? `שיחה אחרונה ${ddmm(p.lastTalk)} (<bdi class="mono">${p.days}</bdi> ימים)` : 'טרם נערכה שיחה'} · ${count}</span></div>
+      <div class="acts"><a class="pbtn main" id="d-file" href="#${esc(p.id)}">לעמוד של ${esc(p.name)}</a><button type="button" class="pbtn" id="d-close" data-close="1">סגירה</button></div>
+    </div>
+    ${p.snapshot ? `<p>${redact(p.snapshot.text)}</p>` : ''}
+    ${p.pattern ? `<p class="small"><span class="tag">דפוס חוזר</span> ${esc(p.pattern)}</p>` : ''}
+    <div class="d-grid">
+      <section class="d-col"><h4>מיומנויות לפי שלב · 6 שבועות</h4>${stages}</section>
+      <section class="d-col"><h4>לשיחה הבאה</h4>${nextHtml(p)}
+        <div class="two"><div class="d-col"><h4 class="watch">שיפור</h4><ul class="bul">${list(p.items.improve)}</ul></div>
+          <div class="d-col"><h4 class="good">שימור</h4><ul class="bul">${list(p.items.keep)}</ul></div></div></section>
+      <section class="d-col"><h4>אחרונים</h4>${recent}</section>
+    </div>
+  </article>`;
+}
+
+function boardHtml(o, cycle, weeksTotal, talk, open, panel) {
+  const kpi = (value, label, cls = '') => `<span class="kpi"><b class="${cls}">${value}</b><span>${label}</span></span>`;
+  const lanes = o.lanes.map((l) => `<section class="lane ${esc(l.key)}" aria-label="${esc(l.label)}">
+      <h2><span class="dot" aria-hidden="true"></span>${esc(l.label)} <span class="mono">${l.tiles.length}</span></h2>
+      <ul class="tiles" data-lane="${esc(l.key)}">${l.tiles.map((t) => tileHtml(t, t.id === open)).join('')}</ul>
+      ${panel && l.tiles.some((t) => t.id === open) ? panel : ''}</section>`).join('');
+  const t = o.talks;
+  const names = o.lanes[0]?.tiles[0]?.stages.map((s) => esc(s.name)).join(' · ');
+  return `${archivedBanner()}
+    <header class="bhead">
+      <div><h1>${esc(cycle.name)}</h1><span class="muted small">שבוע ${o.week}${weeksTotal ? ` מתוך ${weeksTotal}` : ''} · חניכים: ${o.count}</span></div>
+      <div class="kpis">
+        ${kpi(`<bdi>${t.done}/${t.total}</bdi>`, 'שיחות השבוע')}
+        ${kpi(o.overdue, `${o.red}+ יום בלי שיחה`, o.overdue ? 't-dn' : '')}
+        ${kpi(o.evaluating, 'בשלב הערכה')}
+        ${kpi(`<bdi>${f1(o.team.now)}</bdi> ${trendHtml(o.team.delta)}`, 'ממוצע הצוות · 4 שבועות')}
+      </div>
+    </header>
+    ${t.missing.length ? `<p class="small muted">עוד לא דיברת השבוע עם ${t.missing.map(esc).join(', ')}</p>` : ''}
+    ${lanes || `<p class="note">עוד אין חניכים במחזור. אפשר להוסיף בצ'אט: "תוסיף חניכה בשם נועה".</p>`}
+    ${o.left.length ? `<p class="gone">עזבו: ${o.left.map((x) => `<a href="#${esc(x.id)}">${esc(x.name)}</a>`).join(', ')}</p>` : ''}
+    <footer class="foot small muted">
+      <span>צבע העיגול: ימים מאז השיחה האחרונה · יעד: כל ${esc(talk.target)} ימים${names ? `. הפס בכל כרטיס: מקטע לכל קבוצת מיומנויות, מימין לשמאל (${names}), בצבע ממוצע הדירוגים:` : ''}</span>
+      ${names ? `<span class="legend">${[1, 2, 3, 4, 5].map((v) => `<span class="rc key r${v}">${v}</span>`).join('')}</span>` : ''}
+    </footer>`;
 }
 
 // ---------- Trainee page ----------
-const f1 = (v) => (v === null || v === undefined ? '—' : v.toFixed(1));
-const arrow = (t) => (t > 0 ? '<span class="up" title="עלה מול לפני 4 שבועות">↑</span>' : t < 0 ? '<span class="down" title="ירד מול לפני 4 שבועות">↓</span>' : '');
 
+// A line chart on the 1–5 scale, weeks running right to left (Cycle start on the right). Its
+// series ride along in data-lc for the hover readout.
+function lineChart(series, n, { W = 300, H = 130 } = {}) {
+  const pl = 8, pr = 22, pt = 8, pb = 20, pw = W - pl - pr, ph = H - pt - pb;
+  const x = (i) => W - pr - (n > 1 ? i / (n - 1) : 0) * pw;
+  const y = (v) => pt + ((5 - v) / 4) * ph;
+  const path = (vals) => {
+    let d = '', on = false;
+    vals.forEach((v, i) => {
+      if (v === null) { on = false; return; }
+      d += `${on ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
+      on = true;
+    });
+    return d;
+  };
+  const lastOf = (vals) => { for (let i = vals.length - 1; i >= 0; i--) if (vals[i] !== null) return [i, vals[i]]; return null; };
+  const grid = [1, 2, 3, 4, 5].map((v) => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${W - pr + 5}" y="${y(v) + 4}" font-size="10" fill="var(--muted)" font-family="ui-monospace, monospace">${v}</text>`).join('')
+    + Array.from({ length: n }, (_, i) => i).filter((i) => i % 4 === 0).map((i) => `<text x="${x(i)}" y="${H - 5}" font-size="10" fill="var(--muted)" text-anchor="middle">ש׳ ${i + 1}</text>`).join('')
+    + `<line x1="${pl}" x2="${W - pr}" y1="${pt + ph}" y2="${pt + ph}" stroke="var(--axis)" stroke-width="1"/>`;
+  const marks = series.map((s) => `<path d="${path(s.vals)}" fill="none" stroke="${s.color}" stroke-width="2"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`).join('')
+    + series.filter((s) => s.dot).map((s) => { const l = lastOf(s.vals); return l ? `<circle cx="${x(l[0])}" cy="${y(l[1])}" r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>` : ''; }).join('')
+    // A single rated week draws no line: mark each series' point so it still shows.
+    + series.map((s) => s.vals.map((v, i) => (v !== null && s.vals[i - 1] == null && s.vals[i + 1] == null ? `<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="${s.color}"/>` : '')).join('')).join('');
+  const data = esc(JSON.stringify({ W, pl, pr, n, s: series.map((s) => ({ n: s.name, c: s.color, v: s.vals })) }));
+  const label = series.map((s) => `${s.name}: ${f1(lastOf(s.vals)?.[1])}`).join(', ');
+  return `<svg class="lc" viewBox="0 0 ${W} ${H}" direction="ltr" data-lc="${data}" role="img" aria-label="${esc(label)}">${grid}${marks}
+    <line class="xh" x1="0" x2="0" y1="${pt}" y2="${pt + ph}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/></svg>`;
+}
+
+// Four stat tiles, the Trainee-against-team chart (with a table for it), and the weekly rhythm.
+function growthHtml(p) {
+  const g = p.series;
+  const n = g.weeks.length;
+  const { average: a } = g;
+  const c = p.skills.coverage;
+  const r = p.rhythm;
+  const gap = a.now !== null && a.team !== null ? a.now - a.team : null;
+  const tone = (v) => (v > 0 ? ' t-up' : v < 0 ? ' t-dn' : '');
+  const wait = state.evidenceFailed ? 'לא נטען' : 'טוען…';
+  const tile = (label, value, hint, cls = '') => `<div class="G-tile"><span class="lbl">${label}</span><span class="val${cls}"><bdi>${value}</bdi></span><span class="delta">${hint}</span></div>`;
+  const tiles = `<div class="G-tiles">
+      ${tile('ממוצע כל המיומנויות', f1(a.now), a.delta === null ? 'אין בסיס להשוואה' : `${trendHtml(a.delta)} מול לפני 4 שבועות`, tone(a.delta))}
+      ${tile('מול ממוצע הצוות', gap === null ? '—' : signed(gap), `הצוות <bdi>${f1(a.team)}</bdi>`, tone(gap))}
+      ${tile('מכוסות בתיעוד', `${c.rated}/${c.total}`, `${c.total - c.rated} מיומנויות עוד לא דורגו${c.stale ? ` · ${c.stale} ישנים` : ''}`)}
+      ${tile('תיעודים במחזור', r ? r.total : '…', r ? (r.last ? `אחרון: ${esc(r.last.label)}, ${ddmm(r.last.date)}` : 'עוד אין') : wait)}
+    </div>`;
+  const table = `<details id="g-table"${state.tableOpen ? ' open' : ''}><summary class="small muted">הצג כטבלה</summary><div class="G-tbl"><table>
+      <thead><tr><th>שבוע</th><th>${esc(p.name)}</th><th>צוות</th></tr></thead>
+      <tbody>${g.weeks.map((w, i) => `<tr><td>${w}</td><td>${f1(g.me[i])}</td><td>${f1(g.team[i])}</td></tr>`).join('')}</tbody>
+    </table></div></details>`;
+  const chart = `<section class="panel f-chart"><div class="sec-head"><h2>ממוצע המיומנויות לאורך המחזור</h2>
+      <div class="G-key"><span><i style="background:var(--s1)"></i>${esc(p.name)}</span><span><i style="background:var(--cmp)"></i>ממוצע הצוות</span></div></div>
+      ${lineChart([{ name: 'ממוצע הצוות', color: 'var(--cmp)', vals: g.team, dash: '5 4' }, { name: p.name, color: 'var(--s1)', vals: g.me, dot: true }], n, { W: 420, H: 180 })}
+      <span class="small muted">ממוצע הדירוגים בסוף כל שבוע · ימין = תחילת המחזור</span>
+      ${table}</section>`;
+  const rhythmBox = `<section class="panel f-rhythm"><h2>קצב תיעוד ושיחות</h2>${r ? `
+      <div class="rh" role="list" aria-label="תיעודים לפי שבוע">${r.weeks.map((w) => {
+    const label = `שבוע ${w.week} · שיחות: ${w.talks} · תיעודים אחרים: ${w.other}${w.talks ? '' : ' · בלי שיחה'}`;
+    return `<div class="rw" role="listitem" aria-label="${esc(label)}" title="${esc(label)}"><div class="rb${w.talks ? '' : ' none'}">${'<i class="t"></i>'.repeat(w.talks)}${'<i class="o"></i>'.repeat(w.other)}</div><span>${w.week}</span></div>`;
+  }).join('')}</div>
+      <div class="rkey"><span><i class="t"></i>שיחה</span><span><i class="o"></i>תיעוד אחר</span><span><i class="none"></i>שבוע בלי שיחה</span></div>
+      <p class="small muted">${r.talks} שיחות ב-${r.weeks.length} שבועות · ${r.weeks.filter((w) => !w.talks).length} שבועות בלי שיחה</p>`
+    : `<p class="muted">${wait}</p>`}</section>`;
+  return `<section class="sec">${tiles}<div class="f-row">${chart}${rhythmBox}</div></section>`;
+}
+
+// Rated Skills only, by Stage: the current Rating, the earlier ones faded beside it (newest nearest),
+// how many Evidence it rests on; the Skills not rated yet counted at the end.
 function skillsHtml(p) {
   const s = p.skills;
   if (!s.groups.length) {
@@ -615,19 +989,18 @@ function skillsHtml(p) {
   }
   const line = (label, names, cls = '') => (names.length ? `<p><span class="muted">${label}</span> <span class="${cls}">${names.map(esc).join(', ')}</span></p>` : '');
   const sum = s.summary ? `<div class="sum">${line('הכי חלש:', s.summary.weakest)}${line('הכי חזק:', s.summary.strongest)}${line('בירידה:', s.summary.falling, 'down')}</div>` : '';
-  const stages = s.groups.map((g) => `<div class="stage">
-      <div class="st"><b>${redact(g.name)}</b><span class="num">ממוצע ${f1(g.mean)}</span>
-        ${g.delta ? `<span class="small ${g.delta > 0 ? 'up' : 'down'} num">${g.delta > 0 ? '↑ +' : '↓ '}${g.delta.toFixed(1)} מול לפני 4 שבועות</span>` : g.delta === 0 ? '<span class="small muted">בלי שינוי ב-4 שבועות</span>' : ''}</div>
-      <ul class="sks">${g.rated.map((k) => {
-        const r = k.rating;
-        const title = `${r.author === 'commander' ? 'דירוג מפקד' : 'הערכת הסוכן'} · ${ddmm(r.date)} · ${r.n} תיעודים`;
-        return `<li class="sk${r.stale ? ' stale' : ''}" title="${esc(title)}"><span class="rc r${Number(r.score)}">${Number(r.score)}</span>${redact(k.name)}${arrow(r.trend)}${r.stale ? ' <span class="small muted">(ישן)</span>' : ''}</li>`;
-      }).join('')}</ul></div>`).join('');
+  const stages = s.groups.map((g) => `<article class="f-stage"><h3><span>${redact(g.name)}</span><span class="mono">${f1(g.mean)} ${trendHtml(g.delta)}</span></h3>
+      ${g.rated.map((k) => {
+    const earlier = [...k.earlier].reverse();
+    return `<div class="f-sk"><span class="lbl">${redact(k.name)}</span>${square(k.rating, k.name)}<span class="prev" role="img" aria-label="${esc(earlier.length ? `דירוגים קודמים: ${earlier.join(', ')}` : 'אין דירוגים קודמים')}">${earlier.map((v) => `<i style="background:${rVar(v)}"></i>`).join('')}</span><span class="n">${k.rating.n ? `<bdi class="mono">${k.rating.n}</bdi> ${k.rating.n === 1 ? 'תיעוד' : 'תיעודים'}` : ''}</span></div>`;
+  }).join('')}
+    </article>`).join('');
   const rest = s.unrated.length
     ? det('unrated', `<span class="small muted">עוד לא דורגו (<span class="num">${s.unrated.length}</span>)</span>`, `<p class="small muted">${s.unrated.map(esc).join(' · ')}</p>`, '')
     : '';
-  return `<section class="sec"><div class="sec-head"><h2>מיומנויות</h2><span class="small muted">דירוג 1–5 · חץ = שינוי מול לפני 4 שבועות</span></div>
-    <div class="panel">${sum}${stages}${rest}</div></section>`;
+  return `<section class="sec"><div class="sec-head"><h2>מיומנויות לפי שלב</h2>${LEGEND}</div>${sum}
+      <div class="f-stages">${stages}</div>${rest}
+      <p class="small muted">הריבוע הגדול הוא הדירוג הנוכחי; משמאלו הדירוגים הקודמים, הכי קרוב הכי חדש, מעומעמים. השינוי ליד שם השלב הוא מול לפני 4 שבועות.</p></section>`;
 }
 
 function testsHtml(p) {
@@ -645,95 +1018,152 @@ function mindHtml(p) {
       <ul class="bul">${s.bullets.map((b) => `<li${b.warn ? ' class="warn"' : ''}>${b.personal ? OWN : ''}${esc(b.text)}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
 }
 
-function feedHtml(p) {
-  if (state.evidenceFailed) return '<p class="muted">התיעודים לא נטענו.</p>';
+// The timeline's kind chips and its feed, as two parts for the section's header and body.
+function timelineParts(p) {
+  if (state.evidenceFailed) return ['', '<p class="muted">התיעודים לא נטענו.</p>'];
   const t = p.timeline;
-  if (!t) return '<p class="muted">טוען…</p>';
+  if (!t) return ['', '<p class="muted">טוען…</p>'];
   const chips = t.kinds.length > 1 ? `<div class="chips" role="group" aria-label="סינון לפי סוג">${[{ kind: 'all', label: 'הכל' }, ...t.kinds].map((k) => {
     const on = state.kind === k.kind || (k.kind === 'all' && !t.kinds.some((x) => x.kind === state.kind));
     return `<button class="chip" id="k-${esc(k.kind)}" data-kind="${esc(k.kind)}" aria-pressed="${on}">${esc(k.label)}${k.count ? ` <span class="num">${k.count}</span>` : ''}</button>`;
   }).join('')}</div>` : '';
-  const item = (e) => `<li><span class="when num">${ddmm(e.date)}</span><div class="what"><div class="hd"><span class="kind">${esc(e.label)}</span>${e.detail ? `<span class="small muted">${redact(e.detail)}</span>` : ''}</div>
-      ${e.text ? `<p>${e.parts.map((x) => (x.personal ? `<span class="own" title="אישי">${esc(x.text)}</span>` : redact(x.text))).join('')}</p>` : ''}</div></li>`;
-  return `${chips}<div class="panel">${t.entries.length ? `<ul class="feed">${t.entries.map(item).join('')}</ul>` : '<p class="muted">עוד אין תיעודים.</p>'}</div>`;
+  return [chips, t.entries.length ? `<ul class="feed">${t.entries.map(feedItem).join('')}</ul>` : '<p class="muted">עוד אין תיעודים.</p>'];
 }
 
-function traineeHtml(p) {
-  const today = pageToday();
-  const order = talkCircles(state.cards, talkOf(), today);
-  const gone = state.cards.filter((c) => !isActive(c));
-  const nav = `<nav aria-label="חניכים"><ul class="switch">
-      <li><a class="home" id="nav-home" href="#">→ כל הצוות</a></li>
-      ${order.circles.map((c) => `<li><a id="nav-${esc(c.id)}" href="#${esc(c.id)}"${c.id === p.id ? ' aria-current="page"' : ''}><i style="background:${c.color.bg}"></i>${esc(c.name)}</a></li>`).join('')}
-      ${gone.map((c) => `<li><a class="muted" id="nav-${esc(c.id)}" href="#${esc(c.id)}"${c.id === p.id ? ' aria-current="page"' : ''}>${esc(c.name)} (עזב/ה)</a></li>`).join('')}
-    </ul></nav>`;
+function fileHtml(p) {
   const sub = p.left
-    ? `עזב/ה${p.left.date ? ` ב-${ddmm(p.left.date)}` : ''}${p.left.reason ? ` · ${redact(p.left.reason)}` : ''}`
+    ? `עזב/ה${p.left.date ? ` ב-${ddmm(p.left.date)}` : ''}${p.left.reason ? ` · ${redact(p.left.reason)}` : ''} · לא נכלל בממוצע הצוות`
     : p.lastTalk ? `שיחה אחרונה ${ddmm(p.lastTalk)}` : 'טרם נערכה שיחה';
-  const head = `<header class="hdr">
-      <div class="meta"><h1 id="file-name">${esc(p.name)}</h1>${pill(p.status)}${p.evalStage ? `<span class="evtag">${esc(p.evalStage)}</span>` : ''}${chipOf(p.days, p.color)}</div>
-      <p class="small muted">${sub}${p.teams.length ? ` · ${p.teams.map(esc).join(' · ')}` : ''}</p>
-      ${p.status?.reason ? `<p class="small"><span class="muted">${p.status.by === 'commander' ? 'סטטוס (מפקד):' : 'סטטוס (הערכה):'}</span> ${redact(p.status.reason)}</p>` : ''}
-      ${p.snapshot ? `<p class="snap-text">${redact(p.snapshot.text)}</p>` : '<p class="muted">עוד אין תמונת מצב.</p>'}
+  const band = `<header class="f-band">
+      <div class="f-days"${p.color ? ` style="background:${p.color.bg};color:${p.color.ink}"` : ''}>${p.left ? '<b>—</b><span>עזב/ה</span>'
+    : p.days === null ? '<b>—</b><span>טרם שיחה</span>' : `<b>${p.days}</b><span>ימים מהשיחה האחרונה</span>`}</div>
+      <div class="f-id">
+        <div class="meta"><h1 id="file-name">${esc(p.name)}</h1>${pill(p.status)}${p.evalStage ? `<span class="evtag">${esc(p.evalStage)}</span>` : ''}</div>
+        <span class="small muted">${sub}${p.teams.length ? ` · ${p.teams.map(esc).join(' · ')}` : ''}</span>
+        ${p.status?.reason ? `<p class="small"><span class="muted">${p.status.by === 'commander' ? 'סטטוס (מפקד):' : 'סטטוס (הערכה):'}</span> ${redact(p.status.reason)}</p>` : ''}
+        ${p.snapshot
+    ? `<div><p class="f-snap">${redact(p.snapshot.text)}</p><span class="small muted">תמונת מצב · ${ddmm(String(p.snapshot.at).slice(0, 10))}</span></div>`
+    : '<p class="muted">עוד אין תמונת מצב.</p>'}
+      </div>
     </header>`;
-  const next = `<section class="sec"><h2>לשיחה הבאה</h2><div class="panel">
-      ${p.next.length ? `<ol class="next">${p.next.map((q) => `<li>${q.goal ? `<span class="goal">${esc(q.goal)}</span>` : ''}<span class="ask">${q.goal ? `„${esc(q.question)}”` : esc(q.question)}</span>${q.basis ? `<span class="small muted">${esc(q.basis)}</span>` : ''}</li>`).join('')}</ol>` : ''}
-      ${p.followups.length ? `<h3>לבדוק</h3><ul class="check">${p.followups.map((x) => `<li><span>${own(x)} <span class="small muted num">מ-${ddmm(x.date)}</span></span></li>`).join('')}</ul>` : ''}
-      ${p.next.length || p.followups.length ? '' : '<p class="muted">אין עדיין הצעות לשיחה ואין נקודות פתוחות.</p>'}
-    </div></section>`;
-  const list = (items) => (items.length
-    ? items.map((i) => `<li>${own(i)}${i.by === 'agent' ? ' <span class="tag">הצעה</span>' : ''}</li>`).join('')
-    : '<li class="muted">—</li>');
-  const keep = `<section class="two">
-      <div class="panel"><h2>לשיפור</h2><ul class="bul">${list(p.items.improve)}</ul></div>
-      <div class="panel"><h2>לשימור</h2><ul class="bul">${list(p.items.keep)}</ul></div>
-      ${p.discipline.length ? `<div class="panel"><h2>הערות משמעת <span class="num muted">${p.discipline.length}</span></h2><ul class="bul">${p.discipline.map((n) => `<li><span class="num">${ddmm(n.date)}</span> · ${esc(n.type)} (${esc(n.severity)})${n.treatment ? ` <span class="small muted">${redact(n.treatment)}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
-    </section>`;
-  const count = p.timeline ? p.timeline.kinds.reduce((n, k) => n + k.count, 0) : null;
-  const feed = det('feed', `<h2>כל התיעוד${count ? ` <span class="num muted">${count}</span>` : ''}</h2>`, feedHtml(p));
+  const [chips, feed] = timelineParts(p);
+  const discipline = p.discipline.length ? `<div class="panel"><h2>הערות משמעת <span class="num muted">${p.discipline.length}</span></h2><ul class="bul">${p.discipline.map((n) => `<li><span class="num">${ddmm(n.date)}</span> · ${esc(n.type)} (${esc(n.severity)})${n.treatment ? ` <span class="small muted">${redact(n.treatment)}</span>` : ''}</li>`).join('')}</ul></div>` : '';
   const hist = state.changesFailed ? '<p class="small muted">שינויי הסטטוס לא נטענו.</p>'
     : p.history?.length ? det('history', `<h2>היסטוריית סטטוס <span class="num muted">${p.history.length}</span></h2>`,
-      `<div class="panel"><ul class="feed">${p.history.map((e) => `<li><span class="when num">${ddmm(e.date)}</span><div class="what"><div class="hd"><b>${e.from ? `${esc(e.from)} ← ` : 'נקבע: '}${esc(e.to)}</b><span class="tag">${e.by === 'commander' ? 'מפקד' : 'הערכה'}</span></div>${e.text ? `<p>${redact(e.text)}</p>` : ''}</div></li>`).join('')}</ul></div>`)
+      `<div class="panel"><ul class="feed">${p.history.map(feedItem).join('')}</ul></div>`)
     : '';
-  return `${nav}${head}${next}${mindHtml(p)}${skillsHtml(p)}${testsHtml(p)}${keep}${feed}${hist}`;
+  return `${band}${growthHtml(p)}${skillsHtml(p)}${mindHtml(p)}${testsHtml(p)}
+    <div class="f-bot">
+      <div class="f-next">
+        <section class="panel"><h2>לשיחה הבאה</h2>${nextHtml(p)}</section>
+        <section class="two"><div class="panel"><h2 class="watch">לשיפור</h2><ul class="bul">${list(p.items.improve)}</ul></div>
+          <div class="panel"><h2 class="good">לשימור</h2><ul class="bul">${list(p.items.keep)}</ul></div>${discipline}</section>
+      </div>
+      <section class="panel f-tl"><div class="sec-head"><h2>ציר זמן</h2>${chips}</div>${feed}</section>
+    </div>${hist}`;
 }
+
+// One readout for the line chart: the week under the pointer.
+function showTip(lines, cx, cy) {
+  tip.replaceChildren(...lines.map(([text, color], i) => {
+    const s = document.createElement('span');
+    s.style.cssText = `display:flex;gap:6px;align-items:center${i === 0 ? ';font-weight:600' : ''}`;
+    if (color) {
+      const k = document.createElement('i');
+      k.style.cssText = `width:12px;height:2px;border-radius:1px;background:${color}`;
+      s.append(k);
+    }
+    s.append(document.createTextNode(text));
+    return s;
+  }));
+  tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  tip.style.left = `${Math.min(window.innerWidth - r.width - 8, Math.max(8, cx - r.width / 2))}px`;
+  tip.style.top = `${Math.max(8, cy - r.height - 14)}px`;
+}
+function hideTip() {
+  if (tip.hidden) return;
+  tip.hidden = true;
+  document.querySelectorAll('.lc .xh').forEach((l) => l.setAttribute('visibility', 'hidden'));
+}
+document.addEventListener('pointermove', (e) => {
+  const svg = e.target.closest?.('svg[data-lc]');
+  if (!svg) return hideTip();
+  const m = JSON.parse(svg.dataset.lc);
+  const r = svg.getBoundingClientRect();
+  const k = m.W / r.width, pw = m.W - m.pl - m.pr;
+  const i = Math.max(0, Math.min(m.n - 1, Math.round(((m.W - m.pr - (e.clientX - r.left) * k) / pw) * (m.n - 1))));
+  const xx = m.W - m.pr - (m.n > 1 ? i / (m.n - 1) : 0) * pw;
+  svg.querySelectorAll('.xh').forEach((l) => { l.setAttribute('x1', xx); l.setAttribute('x2', xx); l.setAttribute('visibility', 'visible'); });
+  showTip([[`שבוע ${i + 1}`], ...[...m.s].reverse().map((s) => [`${s.n}: ${f1(s.v[i])}`, s.c])], r.left + xx / k, r.top);
+});
+document.addEventListener('pointerleave', hideTip);
+window.addEventListener('scroll', hideTip, { passive: true });
+// Open sections and the chart's table stay open across live updates.
+document.addEventListener('toggle', (e) => {
+  if (e.target.id === 'g-table') state.tableOpen = e.target.open;
+  else if (e.target.id?.startsWith('d-')) { state.open[e.target.id.slice(2)] = e.target.open; shownApp = ''; }
+}, true);
+
+// After the panel closes, focus goes back to the tile that opened it, once the tiles are drawn.
+let returnTo = null;
 
 // The quick-add button shows on a live, set-up Cycle once the page can write (set below).
 let syncAdd = () => {};
-let toCurrent = false;
 
 function render() {
   syncAdd();
   if (state.failed) return note('מעקב חניכים', 'החיבור לנתונים נקטע. רענן את העמוד.');
   if (!state.ready) return;
+  const { cards } = state;
   const cycle = state.meta.cycle;
   if (!cycle) return note('מעקב חניכים', 'המעקב עוד לא הוקם. הרץ /student-tracker:setup ב-Claude Code.');
   if (cycle.setup !== 'done') return note(cycle.name, 'ההקמה עדיין בתהליך. העמוד יתמלא כשהיא תסתיים.');
-  const tid = route();
-  const card = tid && state.cards.find((c) => c.id === tid);
-  if (!card) return paint('page', archivedBanner() + homeHtml(cycle));
-  const p = traineePage(card, {
-    skills: state.meta.skills, preset: state.meta.preset, teams: state.teams, evidence: state.evidence, changes: state.changes,
-    sensitive: state.sensitive ?? [], mind: state.minds === null ? undefined : state.minds[tid] ?? null,
-    today: pageToday(), talk: talkOf(), kind: state.kind,
+  const { file, open } = route();
+  const today = pageToday();
+  const talk = talkOf();
+  const pageOf = (card) => traineePage(card, {
+    skills: state.meta.skills, preset: state.meta.preset, teams: state.teams, cards, start: cycle.start,
+    evidence: state.evidence, changes: state.changes, sensitive: state.sensitive ?? [],
+    mind: state.minds === null ? undefined : state.minds[card.id] ?? null, today, talk, kind: state.kind,
   });
-  paint('page one', archivedBanner() + traineeHtml(p));
-  // Just opened: on a phone the switcher is a scrolling row; bring this Trainee into view.
-  if (toCurrent) { toCurrent = false; app.querySelector('.switch a[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  const fileOf = file && cards.find((c) => c.id === file);
+  if (fileOf) {
+    paint('page file', `${archivedBanner()}<a class="back" id="nav-home" href="#">→ חזרה לסקירה</a>${fileHtml(pageOf(fileOf))}`);
+    return;
+  }
+  const o = overview(cards, { skills: state.meta.skills, start: cycle.start, today, talk, minds: state.minds ?? {} });
+  const card = open && o.lanes.some((l) => l.tiles.some((t) => t.id === open)) && cards.find((c) => c.id === open);
+  paint('page board', boardHtml(o, cycle, state.meta.preset?.schedule?.length, talk, card ? open : null, card ? panelHtml(pageOf(card)) : ''));
+  if (returnTo && !open) {
+    document.getElementById(`tile-${returnTo}`)?.focus();
+    returnTo = null;
+  }
 }
 
+const go = (hash) => { location.hash = hash; };
+// A panel opened from a tile closes by going back, so Back never reopens it; one opened from a link
+// closes by dropping the hash. Another tile replaces the open one's history entry.
+let openedHere = false;
+const close = () => {
+  if (openedHere) history.back();
+  else go('');
+};
 document.addEventListener('click', (e) => {
   const k = e.target.closest('[data-kind]');
-  if (k) { state.kind = k.dataset.kind; render(); }
+  if (k) { state.kind = k.dataset.kind; render(); return; }
+  const t = e.target.closest('[data-open], [data-close]');
+  if (!t) return;
+  const now = route().open;
+  if (t.dataset.close || t.dataset.open === now) close();
+  else if (now) location.replace(`#open:${t.dataset.open}`);
+  else { openedHere = true; go(`open:${t.dataset.open}`); }
 });
-// Open sections stay open across live updates.
-document.addEventListener('toggle', (e) => {
-  if (e.target.id?.startsWith('d-')) { state.open[e.target.id.slice(2)] = e.target.open; shownApp = ''; }
-}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && route().open && document.getElementById('add-sheet').hidden) close(); });
 
 // Live. Reads the record only: subscribes once each, and to one Trainee's Evidence, changes and
-// personal records while their page is open; never touches raw Entries. Its one write is drafts
-// (Quick add, below).
+// personal records while their panel or page is open; never touches raw Entries. Its one write is
+// drafts (Quick add, below).
 const db = window.claude?.use ? await window.claude.use('db') : null;
 if (!db) {
   note('מעקב חניכים', 'אין גישה לנתוני המעקב בתצוגה הזו. פתח את העמוד מחשבון ה-claude.ai שלך.');
@@ -782,16 +1212,21 @@ if (!db) {
     subscription('changes', live('changes')),
     subscription('sensitive', (tid) => db.collection('sensitive').where('trainee', '==', tid)),
   ];
-  let shown = null;
+  let watching = null;
+  let filed = null;
   const follow = () => {
-    const tid = route();
-    for (const f of follows) f(tid);
-    if (tid !== shown) {
-      shown = tid;
+    const { open, file } = route();
+    if (open !== watching) {
+      if (watching && !open) { returnTo = watching; openedHere = false; } // closed, however it was
+      watching = open;
+    }
+    for (const f of follows) f(open ?? file ?? null);
+    if (file !== filed) {
+      filed = file;
       state.kind = 'all';
-      state.open = { feed: true };
-      window.scrollTo(0, 0);
-      toCurrent = true;
+      state.open = {};
+      hideTip();
+      if (file) window.scrollTo(0, 0);
     }
     render();
   };
