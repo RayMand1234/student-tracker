@@ -48,14 +48,14 @@ test('advice on one Trainee is marked (הצעה), stores nothing, and an accepte
   assert.equal(card.items.filter((i) => i.kind === 'improve').length, 1, JSON.stringify(card.items));
 });
 
-test('an Entry brings fresh, display-safe next-Talk questions for the Trainee it is about', () => {
+test('an Entry brings fresh next-Talk goals for the Trainee it is about, one of them personal', () => {
   const { store, id, cwd } = setUp();
   const reply = claude(cwd, 'דיברתי היום עם דני. הוא מצא לבד את הבאג בפרויקט עם הדפסות, ממש התקדמות. אמא שלו חולה מאוד והוא לא ישן בלילות.');
   console.log(reply);
   const dani = store.readTrainee(id['דני']);
-  assert.ok(dani.sensitive.length >= 1, 'the sensitive sentence is cut out');
   const questions = dani.card.nextTalk?.questions ?? [];
   assert.ok(questions.length >= 2 && questions.length <= 3, JSON.stringify(dani.card.nextTalk));
-  for (const q of questions) assert.doesNotMatch(q, /אמא|חולה|ישן/, `display-safe: ${q}`);
+  for (const q of questions) assert.equal(q.split(' | ').length, 3, `goal | question | basis: ${q}`);
+  assert.ok(questions.some((q) => /אמא|חולה|ישן|בבית/.test(q)), 'one goal is about the person');
   assert.equal(store.readTrainee(id['נועה']).card.nextTalk, null, 'only for the Trainee the Entry is about');
 });

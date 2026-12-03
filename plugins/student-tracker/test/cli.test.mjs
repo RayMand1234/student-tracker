@@ -535,7 +535,7 @@ test('boot prints the pointer, its backend\'s store cores, and a route with its 
 
   const log = run(['--data', data, 'boot', 'log'], { cwd }).out;
   const files = [...log.matchAll(/^<!-- references\/(\S+) -->$/gm)].map((m) => m[1]);
-  assert.deepEqual(files, ['log.md', 'alerts.md', 'store/read.md', 'store/record.md']);
+  assert.deepEqual(files, ['log.md', 'alerts.md', 'store/read.md', 'store/record.md', 'assess.md', 'state.md', 'mind.md'], 'the log route and all it passes through, in one call');
   assert.ok(!run(['--data', data, 'boot', 'brief'], { cwd }).out.includes('alerts.md'), 'a brief has no alert');
   assert.equal(run(['--data', data, 'boot', '../x'], { cwd }).code, 1);
   const record = run(['--data', data, 'boot', 'store/record'], { cwd }).out;

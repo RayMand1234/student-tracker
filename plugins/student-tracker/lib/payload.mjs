@@ -53,6 +53,8 @@ export function parseCycle(input) {
 // --- snapshot <tid>  + text
 // --- retire <tid> <item id> <agent|commander>  + "+evidence:" + reason
 // --- next-talk <tid>  + one next-Talk question per line (two or three)
+// --- mind <tid>  + one Mind edit per line ("+ <section>: <bullet>", "- <section>: <start>", "= <section>: <text>")
+// --- alert [<tid>]  (last; with a tid, the pattern's theme below)
 export function parseEntry(input) {
   const lines = input.split('\n');
   if (lines.at(-1) === '') lines.pop();
@@ -123,10 +125,12 @@ export function parseEntry(input) {
     assessments: assessments.map(assessmentOf),
     items: state.filter((b) => b.list === 'items').map(stateOf),
     changes: state.filter((b) => b.list === 'changes').map(stateOf),
+    ...(state.some((b) => b.list === 'minds') ? { minds: state.filter((b) => b.list === 'minds').map(stateOf) } : {}),
+    ...state.filter((b) => b.list === 'alert').slice(-1).map(stateOf).map(({ trainee, theme }) => ({ alert: trainee ? { pattern: { trainee, theme } } : {} }))[0],
   };
 }
 
-const STATE_HEADER = /^--- (item|status|stage|snapshot|retire|next-talk)( |$)/;
+const STATE_HEADER = /^--- (item|status|stage|snapshot|retire|next-talk|mind|alert)( |$)/;
 // What each state block header holds after its name, and where its body goes.
 const STATE_BLOCKS = {
   item: { list: 'items', head: ['trainee', 'kind', 'by'], body: 'text' },
@@ -135,12 +139,17 @@ const STATE_BLOCKS = {
   snapshot: { list: 'changes', type: 'snapshot', head: ['trainee'], body: 'text' },
   retire: { list: 'changes', type: 'retired', head: ['trainee', 'item', 'by'], body: 'reason' },
   'next-talk': { list: 'changes', type: 'nextTalk', head: ['trainee'], body: 'questions' },
+  // Edits to the Trainee's Mind page, one per line (store.mjs editMind).
+  mind: { list: 'minds', head: ['trainee'], body: 'edits' },
+  // Take the reply's alert with the Entry; a Trainee and a theme below: a pattern seen 3+ times.
+  alert: { list: 'alert', head: [], optional: ['trainee'], body: 'theme' },
 };
 
 function stateBlock(line, body) {
   const [, name] = line.match(STATE_HEADER);
   const spec = STATE_BLOCKS[name];
   const words = line.slice(`--- ${name}`.length).trim().split(/\s+/).filter(Boolean);
+  if (spec.optional && words.length <= spec.optional.length) return { list: spec.list, spec, fields: Object.fromEntries(words.map((w, i) => [spec.optional[i], w])), body };
   if (words.length !== spec.head.length) throw new StoreError(`a ${name} header is "--- ${name} <${spec.head.join('> <')}>": "${line}"`);
   const fields = Object.fromEntries(spec.head.map((k, i) => [k, words[i]]));
   return { list: spec.list, spec, fields: spec.type ? { ...fields, type: spec.type } : fields, body };
@@ -148,7 +157,7 @@ function stateBlock(line, body) {
 
 // A stage `+to: none` leaves the evaluation process; its reason is optional (none when blank).
 function stateOf({ spec, fields, body }) {
-  if (spec.body === 'questions') return { ...fields, questions: body.map((l) => l.trim()).filter(Boolean) };
+  if (spec.body === 'questions' || spec.body === 'edits') return { ...fields, [spec.body]: body.map((l) => l.trim()).filter(Boolean) };
   const out = { ...fields, [spec.body]: body.join('\n').trim() };
   if (spec.type === 'stage') {
     if (out.to === 'none') out.to = null;

@@ -15,3 +15,8 @@ It lives in the Cycle's artifact database, behind the same storage layer, so it 
 ## Rollout to existing Cycles
 
 No migration step and no version bump: the plugin has no version number, so a marketplace update delivers the new instructions and the store operations, and the `mind` collection is created by the first `record-mind`. Existing Cycles' dashboard pages are untouched. Pages appear for each Trainee the next time the Commander logs an update about them; `/student-tracker:mind` builds all missing pages at once from the records.
+
+
+## Later note (2026-12-02)
+
+ADR-0006 puts the page on the dashboard and has the agent edit it line by line inside `record-entry`; `record-mind` (the whole page) remains for building pages.

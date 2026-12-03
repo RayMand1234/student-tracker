@@ -1,136 +1,171 @@
-// The Trainee file ("לתיק המלא"): growth replay, 4-week movers, the side list and the timeline,
-// as the derivation module hands them to the page.
+// The dashboard's two views (the team home and one Trainee's page) and the timeline, as the
+// derivation module hands them to the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { growth, fileNav, timeline, traineeFile, talkColor, DEFAULT_TALK, MARK } from '../dashboard/derive.mjs';
+import {
+  teamHome, traineePage, skillsView, testScores, mindSections, firstPattern, inlinePersonal, unmasked, nextTalkItem, cycleWeek,
+  timeline, talkColor, DEFAULT_TALK, MARK,
+} from '../dashboard/derive.mjs';
 
 const SKILLS = JSON.parse(fs.readFileSync(new URL('../data/skills.json', import.meta.url), 'utf8'));
 const PRESET = JSON.parse(fs.readFileSync(new URL('../data/preset.json', import.meta.url), 'utf8'));
+const TODAY = '2026-10-06';
 
-const card = (id, skills, extra = {}) => ({
+const card = (id, skills = {}, extra = {}) => ({
   id, name: id, active: true, left: null, status: null, evalStage: null, lastTalk: null,
   snapshot: null, items: [], followups: [], nextTalk: null, skills, ...extra,
 });
-const line = (g, id) => g.groups.find((x) => x.id === id);
-
-// Cycle starts Tue 2026-09-01; today is Tue 2026-10-06, day 36 = week 6. Week ends: 09-07, 09-14,
-// 09-21, 09-28, 10-05, then today.
-const START = '2026-09-01';
-const TODAY = '2026-10-06';
 const noa = card('t-1', {
   'learn.independence': { a: [['2026-09-03', 2, 'agent'], ['2026-09-20', 4, 'agent']], n: 2 },
-  'impl.debugging': { a: [['2026-09-10', 3, 'agent'], ['2026-09-25', 1, 'commander']], n: 3 },
+  'impl.debugging': { a: [['2026-08-01', 3, 'agent'], ['2026-09-25', 1, 'commander']], n: 3 },
+  'inter.teamwork': { a: [['2026-08-10', 4, 'agent']], n: 1 },
 });
-const dani = card('t-2', { 'learn.independence': { a: [['2026-09-05', 4, 'agent']], n: 1 } });
-const gone = card('t-3', { 'learn.independence': { a: [['2026-09-01', 1, 'agent']], n: 1 } }, { active: false, left: { date: '2026-09-20' } });
-const CARDS = [noa, dani, gone];
+const MIND = '# נועה\nעודכן 30/10\n\n## דפוסים חוזרים\n- נתקעת בלי לבודד — 3 פעמים\n\n## אישי ורקע\n- (רגיש) אבא בבית חולים — 28/10\n- אחות בת 21\n\n## סתירות ושאלות פתוחות\n- ⚠ אמרה קל מול 3 שעות — לברר\n\n## ריק\n';
 
-test('growth replays the card\'s Assessments at each week\'s end: mean of rated Skills per Stage and overall', () => {
-  const g = growth(noa, { cards: CARDS, skills: SKILLS, start: START, today: TODAY });
-  assert.deepEqual(g.weeks.map((w) => [w.week, w.end]), [
-    [1, '2026-09-07'], [2, '2026-09-14'], [3, '2026-09-21'], [4, '2026-09-28'], [5, '2026-10-05'], [6, '2026-10-06'],
+test('a Mind page becomes one card per section, with personal and open-contradiction bullets marked', () => {
+  const s = mindSections(MIND);
+  assert.deepEqual(s.map((x) => x.title), ['דפוסים חוזרים', 'אישי ורקע', 'סתירות ושאלות פתוחות']);
+  assert.deepEqual(s[1].bullets, [
+    { text: 'אבא בבית חולים — 28/10', personal: true, warn: false },
+    { text: 'אחות בת 21', personal: false, warn: false },
   ]);
-  assert.deepEqual(g.groups.map((x) => x.id), ['learn', 'problem', 'plan', 'impl', 'inter']);
-  assert.deepEqual(line(g, 'learn').me, [2, 2, 4, 4, 4, 4]);
-  // The Commander's 1 on 09-25 is the Rating from week 4 on.
-  assert.deepEqual(line(g, 'impl').me, [null, 3, 3, 1, 1, 1]);
-  assert.deepEqual(line(g, 'plan').me, [null, null, null, null, null, null]);
-  assert.deepEqual(g.overall.me, [2, 2.5, 3.5, 2.5, 2.5, 2.5]);
-  // Each Stage's chart title: this week's value and its change since the first rated week.
-  assert.deepEqual([line(g, 'learn').now, line(g, 'learn').change], [4, 2]);
-  assert.deepEqual([line(g, 'impl').now, line(g, 'impl').change], [1, -2]);
-  assert.deepEqual([line(g, 'plan').now, line(g, 'plan').change], [null, null]);
+  assert.equal(s[2].bullets[0].warn, true);
+  assert.equal(firstPattern(MIND), 'נתקעת בלי לבודד — 3 פעמים');
+  assert.equal(firstPattern('# נועה\n\n## חוזקות\n- x'), null);
+  assert.deepEqual(mindSections(null), []);
 });
 
-test('the team line is the mean of active Trainees, this one included; Trainees who left don\'t count', () => {
-  const g = growth(noa, { cards: CARDS, skills: SKILLS, start: START, today: TODAY });
-  assert.deepEqual(line(g, 'learn').team, [3, 3, 4, 4, 4, 4]);
-  assert.deepEqual(line(g, 'impl').team, [null, 3, 3, 1, 1, 1]);
-  assert.deepEqual(g.overall.team, [3, 3.25, 3.75, 3.25, 3.25, 3.25]);
-  // A Trainee who left is compared with the active team, without themself.
-  assert.deepEqual(growth(gone, { cards: CARDS, skills: SKILLS, start: START, today: TODAY }).overall.team, [3, 3.25, 3.75, 3.25, 3.25, 3.25]);
-});
-
-test('the average tile: across all Skills today, its change vs 4 weeks ago, and the team average', () => {
-  const g = growth(noa, { cards: CARDS, skills: SKILLS, start: START, today: TODAY });
-  // Today: independence 4, debugging 1. 28 days ago (09-08): independence 2 only.
-  assert.deepEqual(g.average, { now: 2.5, delta: 0.5, team: 3.25 });
-  const fresh = growth(card('t-9', {}), { cards: CARDS, skills: SKILLS, start: START, today: TODAY });
-  assert.deepEqual(fresh.average, { now: null, delta: null, team: 3.25 });
-});
-
-// Movers: today vs 28 days earlier (2026-10-02 vs 2026-09-04).
-const MOVES_TODAY = '2026-10-02';
-const mover = card('t-1', {
-  'learn.independence': { a: [['2026-09-01', 2, 'agent'], ['2026-09-30', 4, 'agent']], n: 2 },
-  'impl.debugging': { a: [['2026-09-02', 3, 'agent'], ['2026-09-28', 4, 'agent']], n: 2 },
-  'inter.teamwork': { a: [['2026-09-01', 5, 'agent'], ['2026-10-01', 3, 'commander']], n: 2 },
-  'plan.many-ideas': { a: [['2026-09-03', 2, 'agent'], ['2026-09-29', 1, 'agent']], n: 2 },
-  'problem.requirement': { a: [['2026-09-02', 3, 'agent'], ['2026-10-01', 3, 'agent']], n: 2 },
-  'learn.motivation': { a: [['2026-09-20', 4, 'agent']], n: 1 },
-  'learn.diligence': { a: [['2026-09-05', 2, 'agent']], n: 1 }, // the day after the baseline: new
-});
-
-test('"מה זז ב-4 השבועות האחרונים": Skills whose Rating rose or fell vs 28 days ago, biggest rise first, biggest fall last', () => {
-  const g = growth(mover, { cards: [mover], skills: SKILLS, start: START, today: MOVES_TODAY });
-  assert.deepEqual(g.movers.map((m) => [m.id, m.delta, m.now]), [
-    ['learn.independence', 2, 4],
-    ['impl.debugging', 1, 4],
-    ['plan.many-ideas', -1, 1],
-    ['inter.teamwork', -2, 3],
-  ]);
-  assert.deepEqual(g.movers.map((m) => [m.name, m.group]), [
-    ['עצמאות', 'למידה ותאוריה'], ['יכולות דיבאג', 'מימוש בקוד'], ['חשיבה על הרבה רעיונות', 'תכנון הקוד'], ['עבודת צוות', 'בין-אישי'],
-  ]);
-});
-
-test('the rose/fell tile counts risers, fallers, the unchanged and the new ones without a baseline', () => {
-  const g = growth(mover, { cards: [mover], skills: SKILLS, start: START, today: MOVES_TODAY });
-  assert.deepEqual(g.moves, { rose: 2, fell: 2, flat: 1, fresh: 2 });
-  assert.deepEqual(growth(card('t-9', {}), { cards: [], skills: SKILLS, start: START, today: MOVES_TODAY }).moves, { rose: 0, fell: 0, flat: 0, fresh: 0 });
-});
-
-test('the coverage tile: rated Skills of all Skills in use, the first week with a Rating, and how many are stale', () => {
-  const total = SKILLS.groups.reduce((n, g) => n + g.skills.length, 0);
-  const g = growth(mover, { cards: [mover], skills: SKILLS, start: START, today: MOVES_TODAY });
-  assert.deepEqual(g.coverage, { rated: 7, total, firstWeek: 1, stale: 0 });
-  const late = card('t-2', {
-    'impl.debugging': { a: [['2026-09-16', 3, 'agent']], n: 1 },
-    'inter.teamwork': { a: [['2026-08-01', 3, 'agent']], n: 1 }, // before the Cycle started, and stale
-  });
-  assert.deepEqual(growth(late, { cards: [late], skills: SKILLS, start: START, today: '2026-10-20' }).coverage, { rated: 2, total, firstWeek: 1, stale: 1 });
-  const lateOnly = card('t-3', { 'impl.debugging': { a: [['2026-09-16', 3, 'agent']], n: 1 } });
-  assert.equal(growth(lateOnly, { cards: [lateOnly], skills: SKILLS, start: START, today: '2026-10-20' }).coverage.firstWeek, 3);
-  const skills = structuredClone(SKILLS);
-  skills.groups[0].skills[0].archived = true; // learn.self-awareness, unrated: out of the count
-  skills.groups[0].skills[3].archived = true; // learn.independence, rated: still counts
-  assert.deepEqual(growth(mover, { cards: [mover], skills, start: START, today: MOVES_TODAY }).coverage, { rated: 7, total: total - 1, firstWeek: 1, stale: 0 });
-  assert.deepEqual(growth(card('t-9', {}), { cards: [], skills: SKILLS, start: START, today: MOVES_TODAY }).coverage, { rated: 0, total, firstWeek: null, stale: 0 });
-});
-
-test('the overview lanes (fileNav) group Trainees by Status, those needing care first, reddest first within a group, those who left at the end', () => {
-  const st = (value) => ({ value, by: 'agent', reason: 'x', at: '' });
-  const cards = [
-    card('t-1', {}, { name: 'נועה', status: st('good'), lastTalk: '2026-10-01' }),
-    card('t-2', {}, { name: 'דני', status: st('concern'), lastTalk: '2026-09-20', evalStage: 'רף מקס' }),
-    card('t-3', {}, { name: 'מאיה', status: st('good'), lastTalk: null }),
-    card('t-4', {}, { name: 'אור', status: st('watch'), lastTalk: '2026-10-05' }),
-    card('t-5', {}, { name: 'עידו', lastTalk: '2026-10-04' }),
-    card('t-6', {}, { name: 'יואב', status: st('good'), active: false, left: { date: '2026-09-10' } }),
-    card('t-7', {}, { name: 'אביב', active: false, left: { date: '2026-09-12' } }),
+test('a personal sentence cut out of an old Evidence is put back where its marker stands', () => {
+  const sensitive = [
+    { id: 'e-1-10', record: 'evidence', in: 'e-1-1', excerpt: 'שלישי.', retracted: false },
+    { id: 'e-1-2', record: 'evidence', in: 'e-1-1', excerpt: 'ההורים מתגרשים.', retracted: false },
+    { id: 'e-1-3', record: 'evidence', in: 'e-1-1', excerpt: 'בוטל', retracted: true },
+    { id: 'e-9-2', record: 'evidence', in: 'e-9-1', excerpt: 'של אחר', retracted: false },
+    { id: 'f-2', record: 'followup', text: 'לבדוק איך בבית', retracted: false },
   ];
-  const nav = fileNav(cards, { today: TODAY, talk: DEFAULT_TALK });
-  assert.deepEqual(nav.map((g) => [g.key, g.label, g.items.map((i) => i.id)]), [
-    ['concern', 'דורשים טיפול', ['t-2']],
-    ['watch', 'במעקב', ['t-4']],
-    ['good', 'במסלול', ['t-3', 't-1']],
-    ['none', 'ללא סטטוס', ['t-5']],
-    ['left', 'עזבו', ['t-7', 't-6']],
+  assert.deepEqual(inlinePersonal(`דיברנו. ${MARK} ואז ${MARK}`, 'e-1-1', sensitive), [
+    { text: 'דיברנו. ', personal: false }, { text: 'ההורים מתגרשים.', personal: true },
+    { text: ' ואז ', personal: false }, { text: 'שלישי.', personal: true },
   ]);
-  assert.deepEqual(nav[0].items[0], { id: 't-2', name: 'דני', evalStage: 'רף מקס', days: 16, color: talkColor(16, DEFAULT_TALK), left: false });
-  assert.deepEqual(nav[4].items[1], { id: 't-6', name: 'יואב', evalStage: null, days: null, color: null, left: true });
-  assert.deepEqual(fileNav([cards[0]], { today: TODAY, talk: DEFAULT_TALK }).map((g) => g.key), ['good']);
+  // One marker for two cut sentences shows both; a marker nothing resolves stays.
+  assert.deepEqual(inlinePersonal(MARK, 'e-1-1', sensitive), [{ text: 'ההורים מתגרשים. שלישי.', personal: true }]);
+  assert.deepEqual(inlinePersonal(`א ${MARK}`, 'e-2-1', sensitive), [{ text: 'א ', personal: false }, { text: MARK, personal: false }]);
+  assert.deepEqual(inlinePersonal('בלי סימון', 'e-1-1', sensitive), [{ text: 'בלי סימון', personal: false }]);
+  assert.deepEqual(unmasked({ id: 'f-2', text: MARK }, sensitive), { text: 'לבדוק איך בבית', personal: true });
+  assert.deepEqual(unmasked({ id: 'f-3', text: MARK }, sensitive), { text: MARK, personal: false });
+  assert.deepEqual(unmasked({ id: 'f-1', text: 'גלוי' }, sensitive), { text: 'גלוי', personal: false });
+});
+
+test('a next-Talk item splits into its goal, the question to ask and what it rests on; an old plain question stays whole', () => {
+  assert.deepEqual(nextTalkItem('לבסס דיבאג | מה עשית אחרת? | נתקעה 3 פעמים'), { goal: 'לבסס דיבאג', question: 'מה עשית אחרת?', basis: 'נתקעה 3 פעמים' });
+  assert.deepEqual(nextTalkItem('מטרה | שאלה'), { goal: 'מטרה', question: 'שאלה', basis: null });
+  assert.deepEqual(nextTalkItem('איך הולך בצוות?'), { goal: null, question: 'איך הולך בצוות?', basis: null });
+});
+
+test('the Cycle week counts from the start date', () => {
+  assert.equal(cycleWeek('2026-09-01', '2026-09-07'), 1);
+  assert.equal(cycleWeek('2026-09-01', '2026-09-08'), 2);
+  assert.equal(cycleWeek(undefined, TODAY), 1);
+});
+
+test('team home: Trainees by Talk urgency with Snapshot, first pattern and open Follow-ups; who had a Talk in the last 7 days', () => {
+  const cards = [
+    card('t-1', {}, { name: 'נועה', lastTalk: '2026-10-04', snapshot: { text: 'מתקדמת.' }, followups: [{ id: 'f-1', text: 'x', date: TODAY }], status: { value: 'good', by: 'agent', reason: 'r' } }),
+    card('t-2', {}, { name: 'דני', lastTalk: '2026-09-29', evalStage: 'רף מקס' }),
+    card('t-3', {}, { name: 'מאיה' }),
+    card('t-4', {}, { name: 'יואב', active: false, left: { date: '2026-09-20' } }),
+  ];
+  const h = teamHome(cards, { talk: DEFAULT_TALK, today: TODAY, minds: { 't-1': MIND } });
+  assert.deepEqual(h.cards.map((c) => [c.name, c.days]), [['מאיה', null], ['דני', 7], ['נועה', 2]]);
+  assert.deepEqual(h.week, { done: 1, total: 3, missing: ['מאיה', 'דני'] });
+  const n = h.cards[2];
+  assert.deepEqual([n.snapshot, n.pattern, n.followups, n.status.label], ['מתקדמת.', 'נתקעת בלי לבודד — 3 פעמים', 1, 'במסלול']);
+  assert.deepEqual(n.color, talkColor(2, DEFAULT_TALK));
+  assert.deepEqual([h.cards[0].pattern, h.cards[1].evalStage], [null, 'רף מקס']);
+  assert.deepEqual(h.left, ['יואב']);
+});
+
+test('Skills: only rated ones, per Stage with its mean and change vs 4 weeks ago; a summary; the rest counted as not rated', () => {
+  const v = skillsView(noa, { skills: SKILLS, today: TODAY });
+  assert.deepEqual(v.groups.map((g) => g.id), ['learn', 'impl', 'inter']);
+  const [learn, impl, inter] = v.groups;
+  assert.deepEqual(learn.rated.map((k) => [k.name, k.rating.score, k.rating.trend]), [['עצמאות', 4, 1]]);
+  assert.deepEqual([learn.mean, learn.delta], [4, 2]);
+  assert.deepEqual([impl.mean, impl.delta], [1, -2]);
+  assert.deepEqual([inter.mean, inter.delta, inter.rated[0].rating.stale], [4, 0, true]);
+  assert.deepEqual(v.summary, { weakest: ['יכולות דיבאג'], strongest: ['עצמאות', 'עבודת צוות'], falling: ['יכולות דיבאג'] });
+  const total = SKILLS.groups.flatMap((g) => g.skills).length;
+  assert.equal(v.unrated.length, total - 3);
+  // Nothing rated: no groups, no summary. A Stage first rated this month has no baseline.
+  assert.deepEqual([skillsView(card('t-9'), { skills: SKILLS, today: TODAY }).groups, skillsView(card('t-9'), { skills: SKILLS, today: TODAY }).summary], [[], null]);
+  assert.equal(skillsView(card('t-9', { 'plan.many-ideas': { a: [['2026-10-01', 3, 'agent']], n: 1 } }), { skills: SKILLS, today: TODAY }).groups[0].delta, null);
+  // An archived Skill shows while rated and is not counted as missing; one the framework lacks shows as the marker.
+  const skills = structuredClone(SKILLS);
+  skills.groups[0].skills[0].archived = true;
+  const odd = { ...noa, skills: { ...noa.skills, 'impl.c-zz99': { a: [['2026-10-01', 3, 'agent']], n: 1 } } };
+  const w = skillsView(odd, { skills, today: TODAY });
+  assert.equal(w.unrated.length, total - 4);
+  assert.deepEqual(w.groups.at(-1).rated.map((k) => [k.name, k.rating.score]), [[MARK, 3]]);
+});
+
+test('Test scores: the scored, live Tests in date order', () => {
+  const e = (id, date, extra) => ({ id, kind: 'test', date, excerpt: 'x', retracted: false, ...extra });
+  assert.deepEqual(testScores([
+    e('e-2', '2026-09-20', { test: 'City', score: 92 }), e('e-1', '2026-09-10', { test: 'FOV', score: '70' }),
+    e('e-3', '2026-09-21', { test: 'DB1' }), e('e-4', '2026-09-22', { test: 'X', score: 50, retracted: true }),
+    { id: 'e-5', kind: 'talk', date: '2026-09-23', score: 5, retracted: false },
+  ]), [{ id: 'e-1', name: 'FOV', score: 70, date: '2026-09-10' }, { id: 'e-2', name: 'City', score: 92, date: '2026-09-20' }]);
+  assert.deepEqual(testScores(null), []);
+});
+
+const pageOf = (c, extra = {}) => traineePage(c, { skills: SKILLS, preset: PRESET, teams: [], evidence: [], changes: [], today: TODAY, talk: DEFAULT_TALK, ...extra });
+
+test('the Trainee page header: Status, evaluation tag, days-since-Talk colour, Snapshot, Project teams; no chip for one who left', () => {
+  const p = pageOf({
+    ...noa, name: 'נועה', lastTalk: '2026-10-01', evalStage: 'רף מקס',
+    status: { value: 'concern', by: 'commander', reason: 'נכנסה לרף', at: '' },
+    snapshot: { text: 'מתקדמת.', at: '2026-10-01T10:00:00+03:00' },
+  }, { teams: [{ id: 'tm-1', project: 'padens', name: 'בנק א', members: ['t-1'] }, { id: 'tm-2', project: 'gone', name: 'זוג 3', members: ['t-1'] }, { id: 'tm-3', project: 'padens', name: 'אחר', members: ['t-2'] }] });
+  assert.deepEqual([p.name, p.days, p.color, p.evalStage, p.left], ['נועה', 5, talkColor(5, DEFAULT_TALK), 'רף מקס', null]);
+  assert.deepEqual(p.status, { value: 'concern', label: 'דורש טיפול', by: 'commander', reason: 'נכנסה לרף' });
+  assert.equal(p.snapshot.text, 'מתקדמת.');
+  assert.deepEqual(p.teams, [`${MARK} · זוג 3`, 'Padens · בנק א']);
+  const g = pageOf(card('t-3', {}, { active: false, left: { date: '2026-09-20', how: 'transfer', reason: 'עבר מסלול' } }));
+  assert.deepEqual([g.days, g.color, g.left], [null, null, { date: '2026-09-20', how: 'transfer', reason: 'עבר מסלול' }]);
+});
+
+test('the Trainee page: next-Talk items, Follow-ups and items in full (old masked ones resolved), the Mind, the timeline with personal parts inlined, Status history apart', () => {
+  const sensitive = [
+    { id: 'f-2', record: 'followup', text: 'לבדוק איך בבית', retracted: false },
+    { id: 'i-3', record: 'item', text: 'לספר כשקשה', retracted: false },
+    { id: 'e-1-2', record: 'evidence', in: 'e-1-1', excerpt: 'ההורים מתגרשים.', retracted: false },
+  ];
+  const p = pageOf({
+    ...noa,
+    nextTalk: { questions: ['מטרה | שאלה | בסיס', 'שאלה ישנה?'] },
+    followups: [{ id: 'f-1', text: 'לבדוק את הרקורסיה', date: '2026-09-20' }, { id: 'f-2', text: MARK, date: '2026-09-21' }],
+    items: [
+      { id: 'i-1', kind: 'improve', text: 'לתכנן על דף', by: 'commander', date: '2026-09-10' },
+      { id: 'i-2', kind: 'keep', text: 'שואלת שאלות', by: 'agent', date: '2026-09-11' },
+      { id: 'i-3', kind: 'improve', text: MARK, by: 'agent', date: '2026-09-12' },
+    ],
+  }, {
+    sensitive, mind: MIND,
+    evidence: [{ id: 'e-1-1', kind: 'talk', date: '2026-09-10', excerpt: `דיברנו. ${MARK}`, at: '2026-09-10T10:00:00+03:00', retracted: false }],
+    changes: [{ id: 'c-1', type: 'status', at: '2026-09-30T09:00:00+03:00', by: 'commander', from: null, to: 'watch', reason: 'שבוע בלי הגשות', retracted: false }],
+  });
+  assert.deepEqual(p.next, [{ goal: 'מטרה', question: 'שאלה', basis: 'בסיס' }, { goal: null, question: 'שאלה ישנה?', basis: null }]);
+  assert.deepEqual(p.followups.map((f) => [f.text, f.personal, f.date]), [['לבדוק את הרקורסיה', false, '2026-09-20'], ['לבדוק איך בבית', true, '2026-09-21']]);
+  assert.deepEqual(p.items.improve.map((i) => [i.text, i.by, i.personal]), [['לתכנן על דף', 'commander', false], ['לספר כשקשה', 'agent', true]]);
+  assert.deepEqual(p.items.keep.map((i) => i.text), ['שואלת שאלות']);
+  assert.equal(p.mind.length, 3);
+  assert.deepEqual(p.timeline.entries.map((e) => [e.id, e.parts]), [['e-1-1', [{ text: 'דיברנו. ', personal: false }, { text: 'ההורים מתגרשים.', personal: true }]]]);
+  assert.deepEqual(p.history.map((e) => [e.id, e.to, e.by]), [['c-1', 'במעקב', 'commander']]);
+  // Still loading: unknown, not empty. No Mind page yet: null.
+  const q = pageOf(noa, { evidence: null, changes: null, mind: undefined });
+  assert.deepEqual([q.timeline, q.history, q.mind, q.tests], [null, null, undefined, []]);
+  assert.equal(pageOf(noa, { mind: null }).mind, null);
 });
 
 const ev = (id, kind, date, excerpt, extra = {}) => ({ id, kind, date, excerpt, at: `${date}T10:00:00+03:00`, retracted: false, ...extra });
@@ -184,72 +219,4 @@ test('the timeline filters by kind; the chips list the kinds present, with count
   // Not loaded yet: unknown, not empty. Changes still loading: the Evidence shows meanwhile.
   assert.equal(timeline(null, changes, { preset: PRESET }), null);
   assert.deepEqual(timeline(evidence, null, { preset: PRESET }).entries.map((e) => e.id), ['e-3-1', 'e-2-1', 'e-1-1']);
-});
-
-const fileOf = (c, extra = {}) => traineeFile(c, {
-  cards: CARDS, skills: SKILLS, preset: PRESET, cycle: { name: 'מחזור', start: START }, evidence: [], changes: [], today: TODAY, talk: DEFAULT_TALK, ...extra,
-});
-
-test('the file header: Status, evaluation tag, days-since-Talk chip in the circle\'s colour, Snapshot', () => {
-  const f = fileOf({
-    ...noa, name: 'נועה', lastTalk: '2026-10-01', evalStage: 'רף מקס',
-    status: { value: 'concern', by: 'commander', reason: 'נכנסה לרף', at: '' },
-    snapshot: { text: 'מתקדמת.', at: '2026-10-01T10:00:00+03:00' },
-  });
-  assert.deepEqual([f.name, f.days, f.color, f.evalStage, f.left], ['נועה', 5, talkColor(5, DEFAULT_TALK), 'רף מקס', null]);
-  assert.deepEqual(f.status, { value: 'concern', label: 'דורש טיפול', by: 'commander', reason: 'נכנסה לרף' });
-  assert.deepEqual(f.snapshot, { text: 'מתקדמת.', at: '2026-10-01T10:00:00+03:00' });
-  assert.equal(f.start, START);
-  // Someone who left: read-only, no chip.
-  const g = fileOf({ ...gone, left: { date: '2026-09-20', how: 'transfer', reason: 'עבר מסלול' } });
-  assert.deepEqual([g.days, g.color, g.left], [null, null, { date: '2026-09-20', how: 'transfer', reason: 'עבר מסלול' }]);
-});
-
-test('the file lists improve and keep items apart, and the points for the next Talk: Follow-ups word-for-word, then the suggested questions', () => {
-  const items = [
-    { id: 'i-1', kind: 'improve', text: 'לתכנן על דף', by: 'commander', date: '2026-09-10' },
-    { id: 'i-2', kind: 'keep', text: 'שואלת שאלות מדויקות', by: 'agent', date: '2026-09-11' },
-    { id: 'i-3', kind: 'improve', text: MARK, by: 'agent', date: '2026-09-12' },
-  ];
-  const followups = [{ id: 'f-1', text: 'לבדוק את תרגיל הרקורסיה', date: '2026-09-20' }];
-  const f = fileOf({ ...noa, items, followups, nextTalk: { questions: ['מה קורה בצוות?'], at: '' } });
-  assert.deepEqual(f.items, {
-    improve: [{ text: 'לתכנן על דף', by: 'commander' }, { text: MARK, by: 'agent' }],
-    keep: [{ text: 'שואלת שאלות מדויקות', by: 'agent' }],
-  });
-  assert.deepEqual(f.next, [{ kind: 'followup', text: 'לבדוק את תרגיל הרקורסיה', date: '2026-09-20' }, { kind: 'question', text: 'מה קורה בצוות?' }]);
-});
-
-test('every Skill of each Stage, rated or not, with its Rating, its Assessment history and its Evidence count', () => {
-  const f = fileOf(noa);
-  assert.deepEqual(f.skills.map((g) => g.id), ['learn', 'problem', 'plan', 'impl', 'inter']);
-  const learn = f.skills[0];
-  assert.equal(learn.skills.length, SKILLS.groups[0].skills.length);
-  assert.equal(learn.mean, 4);
-  const ind = learn.skills.find((k) => k.id === 'learn.independence');
-  assert.deepEqual([ind.name, ind.rating.score, ind.n], ['עצמאות', 4, 2]);
-  assert.deepEqual(ind.history, [['2026-09-03', 2, 'agent'], ['2026-09-20', 4, 'agent']]);
-  assert.deepEqual(ind.earlier, [2]); // the Assessments before the one that is the Rating now
-  // A Commander Rating still wins over a newer agent one: that newer score is not "earlier".
-  const cmd = fileOf({ ...noa, skills: { ...noa.skills, 'learn.independence': { a: [['2026-09-01', 3, 'agent'], ['2026-09-03', 2, 'commander'], ['2026-09-20', 4, 'agent']], n: 3 } } });
-  const ci = cmd.skills[0].skills.find((k) => k.id === 'learn.independence');
-  assert.deepEqual([ci.rating.score, ci.earlier], [2, [3]]);
-  const none = learn.skills.find((k) => k.id === 'learn.depth');
-  assert.deepEqual([none.rating, none.history, none.n], [null, [], 0]);
-  assert.equal(f.skills[2].mean, null);
-  // An archived Skill shows while rated; one the framework lacks shows as the marker.
-  const skills = structuredClone(SKILLS);
-  skills.groups[0].skills[0].archived = true;
-  skills.groups[0].skills[3].archived = true;
-  const odd = { ...noa, skills: { ...noa.skills, 'impl.c-zz99': { a: [['2026-10-01', 3, 'agent']], n: 1 } } };
-  const g = fileOf(odd, { skills });
-  assert.deepEqual(g.skills[0].skills.map((k) => k.id).slice(0, 3), ['learn.depth', 'learn.attention-to-detail', 'learn.independence']);
-  assert.deepEqual(g.skills.at(-1).skills.map((k) => [k.name, k.rating.score]), [[MARK, 3]]);
-});
-
-test('the file\'s timeline and growth come from the same Trainee', () => {
-  const f = fileOf(noa, { evidence: [ev('e-1-1', 'talk', '2026-09-10', 'דיברנו')], changes: null, kind: 'talk' });
-  assert.deepEqual(f.timeline.entries.map((e) => e.id), ['e-1-1']);
-  assert.deepEqual(f.growth.overall.me, [2, 2.5, 3.5, 2.5, 2.5, 2.5]);
-  assert.equal(fileOf(noa, { evidence: null }).timeline, null);
 });

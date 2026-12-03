@@ -10,7 +10,6 @@ import { useEvalPointer, freshTestStore, workspace, claude, newSession, DATA, PO
 
 useEvalPointer();
 
-const MARK = '[פרט אישי — בתיק]';
 const nothingCreated = (store) => assert.throws(() => store.connect(), /עוד לא הוקם מעקב/, 'nothing is created before the Commander confirms');
 const localStores = () => fs.readdirSync(path.join(DATA, 'local'));
 // One Commander session: each call is the next turn, logged with its reply.
@@ -74,9 +73,8 @@ test('one batched question, a missing Cycle asked for alone, then course changes
   assert.ok(noa.evidence.every((e) => !e.excerpt.includes('דני')), 'Dani\'s info is not Noa\'s Evidence');
 
   const dani = store.readTrainee(id['דני']);
-  assert.ok(dani.sensitive.some((s) => s.excerpt.includes('מאושפז')), 'the hospital sentence is a sensitive record');
-  assert.ok(dani.evidence.every((e) => !e.excerpt.includes('מאושפז')), 'and never in the public Evidence');
-  assert.ok(dani.evidence.some((e) => e.excerpt.includes(MARK)), 'which keeps the marker in its place');
+  assert.ok(dani.evidence.some((e) => e.excerpt.includes('מאושפז')), 'the hospital sentence stays in his Evidence: nothing is hidden');
+  assert.deepEqual(dani.sensitive, []);
   assert.equal(store.readTrainee(id['מאיה']).evidence.length, 0, 'nothing invented for Maya');
 });
 

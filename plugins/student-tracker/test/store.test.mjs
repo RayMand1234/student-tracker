@@ -42,7 +42,7 @@ test('a created Cycle is found by connect and read back by readCycle', () => {
   assert.equal(cycle.schema, 1);
   assert.equal(cycle.archived, false);
   assert.equal(commander.settings.name, 'רז');
-  assert.deepEqual(commander.settings.talk, { target: 10, yellow: 10, red: 14 });
+  assert.deepEqual(commander.settings.talk, { target: 7, yellow: 10, red: 14 });
   assert.ok(skills.groups.some((g) => g.skills.some((s) => s.id === 'impl.debugging')));
 });
 

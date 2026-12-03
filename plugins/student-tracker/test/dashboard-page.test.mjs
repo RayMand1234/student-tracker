@@ -10,8 +10,13 @@ test('the published page is built from the current sources (run `npm run build`)
   assert.equal(published, buildDashboard());
 });
 
-test('the page never reads raw Entries or sensitive records', () => {
-  assert.doesNotMatch(published, /['"`](entries|sensitive)['"`/]/);
+test('the page never reads raw Entries; the personal records it reads only for the open Trainee', () => {
+  assert.doesNotMatch(published, /['"`]entries['"`/]/);
+  assert.ok(published.includes("db.collection('sensitive').where('trainee', '==', tid)"));
+});
+
+test('the page makes no outside request: no link, script src or @import', () => {
+  assert.doesNotMatch(published, /<link\b|<script[^>]*\bsrc=|@import|https?:\/\//);
 });
 
 test('the page has no <title>, so the publish title "מעקב חניכים · <Cycle>" names it', () => {

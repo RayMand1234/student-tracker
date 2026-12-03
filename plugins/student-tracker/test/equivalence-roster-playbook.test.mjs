@@ -48,7 +48,6 @@ test('update-trainee: refusals are the same both ways', () => {
   assertSame(dataDir, 'update-trainee', { input: 'add: נועה\n', refuses: true });
   assertSame(dataDir, 'update-trainee', { args: [maya], input: 'rename: נועה\n', refuses: true });
   assertSame(dataDir, 'update-trainee', { args: ['t-nobody'], input: 'rename: מישהו\n', refuses: true });
-  assertSame(dataDir, 'update-trainee', { args: [noa], input: 'status: watch\nreason: אבא שלה בבית חולים.\n', refuses: true });
   assertSame(dataDir, 'update-trainee', { args: [dani], input: 'leave: 2026-10-30\nhow: other\nreason: שוב\n', refuses: true });
   assertSame(dataDir, 'update-trainee', { args: [noa], input: 'rejoin\n', refuses: true });
 });

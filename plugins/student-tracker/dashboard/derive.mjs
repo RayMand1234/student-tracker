@@ -49,7 +49,7 @@ export function daysSince(date, today) {
   return Math.max(0, Math.round((utc(today) - utc(date)) / 86_400_000));
 }
 
-// Main page: one circle per active Trainee, reddest first (no Talk yet first of all, then most
+// Team home order: one per active Trainee, reddest first (no Talk yet first of all, then most
 // days, then by name); Trainees who left only by name.
 export function talkCircles(cards, talk, today) {
   const circles = cards.filter(isActive).map((c) => {
@@ -59,14 +59,6 @@ export function talkCircles(cards, talk, today) {
   circles.sort((a, b) => (b.days ?? Infinity) - (a.days ?? Infinity) || a.name.localeCompare(b.name, 'he'));
   const left = cards.filter((c) => !isActive(c)).map((c) => c.name);
   return { circles, left };
-}
-
-// The colour bar under the title: 0 → deep red, a tick at each distinct anchor.
-export function talkScale(talk) {
-  const stops = talkStops(talk);
-  const max = stops.at(-1)[0];
-  const gradient = Array.from({ length: 11 }, (_, i) => talkColor((i / 10) * max, talk).bg);
-  return { max, ticks: stops.map((s) => s[0]), gradient };
 }
 
 // A Skill's Rating on `today`, from its card entry `skill` = {a: [[date, score, author], …], n}
@@ -99,8 +91,8 @@ export function shiftDate(day, days) {
   return d.toISOString().slice(0, 10);
 }
 
-// What stands in a public text where a sensitive sentence was cut out; also shown for any id
-// the page can't resolve (it never reads the sensitive records).
+// What stands in an old public text where a personal sentence was cut out (inlinePersonal puts
+// it back); also shown for any id the page can't resolve.
 export const MARK = '[פרט אישי — בתיק]';
 
 export const STATUS_LABELS = { good: 'במסלול', watch: 'במעקב', concern: 'דורש טיפול' };
@@ -113,256 +105,11 @@ export function archiveOf(cycle) {
 }
 
 // The Talk settings a Cycle starts with, until the Commander changes them.
-export const DEFAULT_TALK = { target: 10, yellow: 10, red: 14 };
-
-// What the overview's inline panel shows for one Trainee (ticket 08's window, now under the lane):
-// from the card plus `skills` (meta/skills), `preset` (meta/preset, for Project names), `start` (the
-// Cycle start), `teams`, and the Trainee's public `evidence` and `changes` (null while they load).
-export function traineeWindow(card, { skills, preset, start, teams = [], evidence, changes, today, talk }) {
-  const days = daysSince(card.lastTalk, today);
-  const project = (id) => preset?.projects?.find((p) => p.id === id)?.name ?? MARK;
-  const live = evidence ? evidence.filter((e) => e.retracted === false) : null;
-  const latest = (kind) => (live ? live.filter((e) => e.kind === kind).sort(byDayDesc)[0]?.excerpt ?? null : null);
-  return {
-    id: card.id,
-    name: card.name,
-    color: talkColor(days, talk),
-    days,
-    evalStage: card.evalStage ?? null,
-    snapshot: card.snapshot ?? null,
-    status: statusOf(card),
-    stages: groupTrend(card, { skills, start, today }),
-    details: {
-      lastTalk: card.lastTalk ? { date: card.lastTalk, days } : null,
-      teams: teams.filter((t) => (t.members ?? []).includes(card.id))
-        .map((t) => `${project(t.project)} · ${t.name}`)
-        .sort((a, b) => a.localeCompare(b, 'he')),
-      goal: latest('goal'),
-      background: latest('background'),
-      evidence: live ? { count: live.length, last: [...live].sort(byDayDesc)[0]?.date ?? null } : null,
-      discipline: disciplineOf(card, live),
-    },
-    next: nextOf(card),
-    items: { improve: itemsOf(card, 'improve'), keep: itemsOf(card, 'keep') },
-    recent: timeline(evidence, changes, { preset })?.entries.slice(0, 3) ?? null,
-  };
-}
-
-// The points for the next Talk: open Follow-ups word-for-word, then the suggested questions.
-function nextOf(card) {
-  return [
-    ...(card.followups ?? []).map((f) => ({ kind: 'followup', text: f.text, date: f.date })),
-    ...(card.nextTalk?.questions ?? []).map((q) => ({ kind: 'question', text: q })),
-  ];
-}
-
-const itemsOf = (card, kind) => (card.items ?? []).filter((i) => i.kind === kind).map(({ text, by }) => ({ text, by }));
-
-// Per Skill group (Stages, then Interpersonal): the mean Rating today, the mean at each of the last
-// `weeks` Cycle week ends (oldest first, null = nothing rated yet), and the change across that window
-// (null unless rated now and in an earlier week of it).
-export function groupTrend(card, { skills, start, today, weeks = 6 }) {
-  const ends = cycleWeeks(start, today).slice(-weeks).map((w) => w.end);
-  return [...(skills?.groups ?? [])].sort((a, b) => a.order - b.order).map((g) => {
-    const ids = g.skills.map((k) => k.id);
-    const series = ends.map((day) => meanAt(card, ids, day));
-    const mean = series.at(-1);
-    const from = series.findIndex((v) => v !== null);
-    return { id: g.id, name: g.name, mean, series, change: mean !== null && from >= 0 && from < series.length - 1 ? mean - series[from] : null };
-  });
-}
-
-// The overview page: header counts and one lane per Status (those needing care first, no Status
-// last), a tile per active Trainee, reddest first. A tile carries the Talk circle's data, the mean
-// Rating per group, the overall mean with its change over 28 days, and the first point for the next
-// Talk. Trainees who left only by name. Counts: Trainees at or past the red Talk threshold (none
-// yet counts), those in an evaluation stage, and the team's mean and its mean change.
-export function overview(cards, { skills, start, today, talk }) {
-  const red = talk.red ?? DEFAULT_TALK.red;
-  const all = (skills?.groups ?? []).flatMap((g) => g.skills.map((k) => k.id));
-  const then = shiftDate(today, -28);
-  const tile = (it) => {
-    const c = cards.find((x) => x.id === it.id);
-    const avg = meanAt(c, all, today);
-    const was = meanAt(c, all, then);
-    return {
-      ...it,
-      stages: groupTrend(c, { skills, start, today, weeks: 1 }).map(({ id, name, mean }) => ({ id, name, mean })),
-      avg,
-      delta: avg !== null && was !== null ? avg - was : null,
-      point: nextOf(c)[0]?.text ?? null,
-    };
-  };
-  const lanes = fileNav(cards, { today, talk }).filter((g) => g.key !== 'left')
-    .map((g) => ({ key: g.key, label: STATUS_LABELS[g.key] ?? g.label, tiles: g.items.map(tile) }));
-  const tiles = lanes.flatMap((l) => l.tiles);
-  return {
-    week: cycleWeeks(start, today).length,
-    count: tiles.length,
-    overdue: tiles.filter((t) => t.days === null || t.days >= red).length,
-    red,
-    evaluating: tiles.filter((t) => t.evalStage).length,
-    team: { now: mean(tiles.map((t) => t.avg).filter((v) => v !== null)), delta: mean(tiles.map((t) => t.delta).filter((v) => v !== null)) },
-    lanes,
-    left: cards.filter((c) => !isActive(c)).map(({ id, name }) => ({ id, name })),
-  };
-}
-
-// Per Cycle week: the Talks and the other Evidence dated in it (a date outside the Cycle counts in the
-// nearest week), with the totals and the newest item. null while the Evidence loads.
-export function rhythm(evidence, { start, today }) {
-  if (!evidence) return null;
-  const live = evidence.filter((e) => e.retracted === false);
-  const from = cycleFrom(start, today);
-  const weeks = cycleWeeks(start, today).map((w) => ({ week: w.week, talks: 0, other: 0 }));
-  for (const e of live) weeks[Math.min(Math.floor(daysSince(from, e.date) / 7), weeks.length - 1)][e.kind === 'talk' ? 'talks' : 'other']++;
-  const last = [...live].sort(byDayDesc)[0];
-  return {
-    weeks,
-    talks: live.filter((e) => e.kind === 'talk').length,
-    total: live.length,
-    last: last ? { label: KIND_LABELS[last.kind] ?? last.kind, date: last.date } : null,
-  };
-}
-
-// The Trainee's Disciplinary notes (the card's, oldest first), newest first; a note's treatment
-// comes from its Evidence once that has loaded. null when there are none.
-function disciplineOf(card, live) {
-  const list = [...(card.discipline ?? [])].reverse()
-    .map((d) => ({ ...d, treatment: live?.find((e) => e.id === d.id)?.treatment ?? null }));
-  return list.length ? { count: list.length, last: list[0], list } : null;
-}
-
-const statusOf = ({ status: s }) => (s ? { value: s.value, label: STATUS_LABELS[s.value] ?? s.value, by: s.by, reason: s.reason } : null);
-
-// The Trainee file (ticket 08, level 3): everything it shows, from the card plus every card
-// (`cards`, for the team line), `skills`, `preset`, `cycle` (meta/cycle, for
-// the start date), and the Trainee's live public `evidence` and `changes` (null while loading).
-// `kind` filters the timeline. A Trainee who left is read-only: no Talk chip.
-export function traineeFile(card, { cards, skills, preset, cycle, evidence, changes, today, talk, kind }) {
-  const left = isActive(card) ? null : card.left ?? { date: null };
-  const days = left ? null : daysSince(card.lastTalk, today);
-  const start = cycle?.start ?? today;
-  const groups = [...(skills?.groups ?? [])].sort((a, b) => a.order - b.order);
-  const row = (id, name) => {
-    const s = card.skills?.[id];
-    const r = rating(s, today);
-    const list = (s?.a ?? []).filter(([, , by]) => by !== 'trainee');
-    const now = r ? list.findLastIndex(([d, , by]) => d === r.date && by === r.author) : -1;
-    // `earlier`: the scores of the Assessments before the current Rating's, oldest first (last four);
-    // never newer ones, e.g. agent Assessments after a Commander Rating that still wins.
-    const earlier = now >= 0 ? list.slice(0, now).slice(-4).map(([, v]) => v) : [];
-    return { id, name, rating: r, history: s?.a ?? [], earlier, n: s?.n ?? 0 };
-  };
-  const shown = groups.map((g) => {
-    const rows = g.skills.map((k) => row(k.id, k.name)).filter((k, i) => !g.skills[i].archived || k.rating);
-    return { id: g.id, name: g.name, mean: mean(rows.filter((k) => k.rating).map((k) => k.rating.score)), skills: rows };
-  });
-  const known = new Set(groups.flatMap((g) => g.skills.map((k) => k.id)));
-  const unknown = Object.keys(card.skills ?? {}).filter((id) => !known.has(id)).map((id) => row(id, MARK)).filter((k) => k.rating);
-  if (unknown.length) shown.push({ id: null, name: MARK, mean: mean(unknown.map((k) => k.rating.score)), skills: unknown });
-  return {
-    id: card.id,
-    name: card.name,
-    left,
-    days,
-    color: left ? null : talkColor(days, talk),
-    evalStage: card.evalStage ?? null,
-    status: statusOf(card),
-    lastTalk: card.lastTalk ?? null,
-    snapshot: card.snapshot ?? null,
-    start,
-    growth: growth(card, { cards, skills, start, today }),
-    items: { improve: itemsOf(card, 'improve'), keep: itemsOf(card, 'keep') },
-    next: nextOf(card),
-    skills: shown,
-    rhythm: rhythm(evidence, { start, today }),
-    timeline: timeline(evidence, changes, { preset, kind }),
-  };
-}
+export const DEFAULT_TALK = { target: 7, yellow: 10, red: 14 };
 
 // Newest day first; on the same day, the higher id (written later) first.
 function byDayDesc(a, b) {
   return (a.date < b.date ? 1 : a.date > b.date ? -1 : 0) || b.id.localeCompare(a.id, 'en', { numeric: true });
-}
-
-// Growth and trends (ticket 08): the card's counting Assessments replayed with the Rating rule at
-// the end of each Cycle week (the last week ends today). A line value is the mean Rating over the
-// Skills rated by then, per Stage / Interpersonal group and overall; the team line is the mean of
-// the active Trainees' values (this one included when active). null = nothing rated yet.
-export function growth(card, { cards, skills, start, today }) {
-  const groups = [...(skills?.groups ?? [])].sort((a, b) => a.order - b.order);
-  const weeks = cycleWeeks(start, today);
-  const ids = (g) => g.skills.map((k) => k.id);
-  const all = groups.flatMap(ids);
-  const team = cards.filter(isActive);
-  const lineOf = (c, these) => weeks.map((w) => meanAt(c, these, w.end));
-  const teamOf = (these) => {
-    const lines = team.map((c) => lineOf(c, these));
-    return weeks.map((_, i) => mean(lines.map((l) => l[i]).filter((v) => v !== null)));
-  };
-  const overall = { me: lineOf(card, all), team: teamOf(all) };
-  const then = shiftDate(today, -28);
-  const now = meanAt(card, all, today);
-  const was = meanAt(card, all, then);
-
-  // Each rated Skill's Rating today against 28 days earlier (the Trend baseline).
-  const rated = groups.flatMap((g) => g.skills.map((k) => {
-    const list = card.skills?.[k.id]?.a ?? [];
-    const r = rating(card.skills?.[k.id], today);
-    const base = ratingAt(list, then);
-    return r && { id: k.id, name: k.name, group: g.name, now: r.score, stale: r.stale, delta: base ? r.score - base.score : null };
-  })).filter(Boolean);
-  const movers = rated.filter((k) => k.delta)
-    .map(({ id, name, group, delta, now: score }) => ({ id, name, group, delta, now: score }))
-    .sort((a, b) => b.delta - a.delta);
-  const first = overall.me.findIndex((v) => v !== null);
-  const ratedIds = new Set(rated.map((k) => k.id));
-
-  return {
-    weeks,
-    // `change`: this week's value against the first week with one ("since the Cycle started").
-    groups: groups.map((g) => {
-      const me = lineOf(card, ids(g));
-      const from = me.find((v) => v !== null) ?? null;
-      const last = me.at(-1);
-      return { id: g.id, name: g.name, me, team: teamOf(ids(g)), now: last, change: from !== null && last !== null ? last - from : null };
-    }),
-    overall,
-    average: { now, delta: now !== null && was !== null ? now - was : null, team: overall.team.at(-1) },
-    moves: {
-      rose: movers.filter((m) => m.delta > 0).length,
-      fell: movers.filter((m) => m.delta < 0).length,
-      flat: rated.filter((k) => k.delta === 0).length,
-      fresh: rated.filter((k) => k.delta === null).length,
-    },
-    movers,
-    coverage: {
-      rated: rated.length,
-      // Skills in use: every one not archived, and an archived one while it still has a Rating.
-      total: groups.flatMap((g) => g.skills).filter((k) => !k.archived || ratedIds.has(k.id)).length,
-      firstWeek: first < 0 ? null : first + 1,
-      stale: rated.filter((k) => k.stale).length,
-    },
-  };
-}
-
-// The overview's lanes: active Trainees by Status (those needing care first, no Status
-// last), reddest first within a group as on the circles; then those who left, by name.
-export function fileNav(cards, { today, talk }) {
-  const item = (c) => {
-    const left = !isActive(c);
-    const days = left ? null : daysSince(c.lastTalk, today);
-    return { id: c.id, name: c.name, evalStage: left ? null : c.evalStage ?? null, days, color: left ? null : talkColor(days, talk), left };
-  };
-  const reddest = (a, b) => (b.days ?? Infinity) - (a.days ?? Infinity) || a.name.localeCompare(b.name, 'he');
-  const active = cards.filter(isActive);
-  const status = (c) => (STATUS_LABELS[c.status?.value] ? c.status.value : 'none');
-  const groups = [
-    ...NAV_GROUPS.map(([key, label]) => ({ key, label, items: active.filter((c) => status(c) === key).map(item).sort(reddest) })),
-    { key: 'left', label: 'עזבו', items: cards.filter((c) => !isActive(c)).map(item).sort((a, b) => a.name.localeCompare(b.name, 'he')) },
-  ];
-  return groups.filter((g) => g.items.length);
 }
 
 // Evidence kinds as the Commander calls them, in the order the timeline's chips list them.
@@ -408,24 +155,165 @@ export function timeline(evidence, changes, { preset, kind = 'all' }) {
 
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-const NAV_GROUPS = [['concern', 'דורשים טיפול'], ['watch', 'במעקב'], ['good', 'במסלול'], ['none', 'ללא סטטוס']];
-
 // A Trainee who has not left.
 export const isActive = (c) => c.active !== false && !c.left;
-const mean = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 
-// The mean Rating over `ids` as of the end of `day`, or null when none is rated by then.
-function meanAt(card, ids, day) {
-  return mean(ids.map((id) => ratingAt(card.skills?.[id]?.a ?? [], day)).filter(Boolean).map((r) => r.score));
+// ---------- The page's views ----------
+
+const numeric = (a, b) => String(a.id).localeCompare(String(b.id), 'en', { numeric: true });
+const liveOf = (list) => (list ?? []).filter((x) => x.retracted !== true);
+
+// A Mind page (Hebrew markdown: "# name", "## section", "- bullet") as [{title, bullets: [{text,
+// personal, warn}]}]. "(רגיש)" opens a personal bullet, "⚠" an open contradiction. Lines before
+// the first section (the name, "עודכן …") are dropped; a plain line under a section is a bullet.
+export function mindSections(text) {
+  const out = [];
+  for (const raw of String(text ?? '').split('\n')) {
+    const line = raw.trim();
+    if (line.startsWith('## ')) { out.push({ title: line.slice(3).trim(), bullets: [] }); continue; }
+    if (!line || line.startsWith('#') || !out.length) continue;
+    let t = line.replace(/^[-*•]\s*/, '');
+    const personal = t.startsWith('(רגיש)');
+    if (personal) t = t.slice('(רגיש)'.length).trim();
+    out.at(-1).bullets.push({ text: t, personal, warn: t.startsWith('⚠') });
+  }
+  return out.filter((s) => s.bullets.length);
 }
 
-// Cycle weeks up to today: week w ends start + 7w − 1 days, the current one today.
-const cycleFrom = (start, today) => (start && start <= today ? start : today);
-function cycleWeeks(start, today) {
-  const from = cycleFrom(start, today);
-  const n = Math.floor(daysSince(from, today) / 7) + 1;
-  return Array.from({ length: n }, (_, i) => {
-    const end = shiftDate(from, 7 * (i + 1) - 1);
-    return { week: i + 1, end: end < today ? end : today };
+// The first recurring pattern a Mind page names, or null.
+export const firstPattern = (text) => mindSections(text).find((s) => s.title.includes('דפוס'))?.bullets[0]?.text ?? null;
+
+// An Evidence excerpt as [{text, personal}]: each marker gives way to the personal sentences cut
+// out of that Evidence (`sensitive` docs with record 'evidence' and `in` = its id), in id order.
+// A marker nothing resolves stays as it is.
+export function inlinePersonal(excerpt, evidenceId, sensitive) {
+  const parts = liveOf(sensitive).filter((s) => s.record === 'evidence' && s.in === evidenceId).sort(numeric);
+  const pieces = String(excerpt ?? '').split(MARK);
+  const out = [];
+  pieces.forEach((p, i) => {
+    if (p) out.push({ text: p, personal: false });
+    if (i === pieces.length - 1) return;
+    // The last marker takes every sentence still left.
+    const mine = i === pieces.length - 2 ? parts.splice(0) : parts.splice(0, 1);
+    out.push(mine.length ? { text: mine.map((m) => m.excerpt).join(' '), personal: true } : { text: MARK, personal: false });
   });
+  return out;
 }
+
+// A card Follow-up or item whose text an old card still masks: its words from the `sensitive`
+// record of the same id. → {text, personal}.
+export function unmasked(item, sensitive) {
+  if (item.text !== MARK) return { text: item.text, personal: false };
+  const found = liveOf(sensitive).find((s) => s.id === item.id && s.text);
+  return found ? { text: found.text, personal: true } : { text: MARK, personal: false };
+}
+
+// A next-Talk item "<goal> | <question> | <basis>" as {goal, question, basis}; an old plain
+// question is {question} alone.
+export function nextTalkItem(line) {
+  const p = String(line).split('|').map((x) => x.trim());
+  return p.length < 2 ? { goal: null, question: p[0], basis: null } : { goal: p[0], question: p[1], basis: p.slice(2).join(' | ') || null };
+}
+
+// Which Cycle week `today` is in (1 = the first).
+export const cycleWeek = (start, today) => (start && start <= today ? Math.floor(daysSince(start, today) / 7) + 1 : 1);
+
+// Team home: active Trainees by Talk urgency, each with what the card says at a glance, and
+// "שיחות השבוע": who had a Talk in the last 7 days and who did not. `minds`: {tid: page text}.
+export function teamHome(cards, { talk, today, minds = {} }) {
+  const { circles, left } = talkCircles(cards, talk, today);
+  const byId = Object.fromEntries(cards.map((c) => [c.id, c]));
+  const list = circles.map((c) => {
+    const card = byId[c.id];
+    return {
+      ...c, status: statusOf(card), snapshot: card.snapshot?.text ?? null,
+      pattern: firstPattern(minds[c.id]), followups: (card.followups ?? []).length,
+    };
+  });
+  const talked = (c) => c.days !== null && c.days < 7;
+  return { cards: list, left, week: { done: list.filter(talked).length, total: list.length, missing: list.filter((c) => !talked(c)).map((c) => c.name) } };
+}
+
+// The Skills view: rated Skills only, per Stage then the Interpersonal group, each group with its
+// mean now and its change against 28 days ago (null with no baseline); a one-line summary; and
+// the Skills in use that are not rated yet.
+export function skillsView(card, { skills, today }) {
+  const then = shiftDate(today, -28);
+  const groups = [...(skills?.groups ?? [])].sort((a, b) => a.order - b.order);
+  const unrated = [];
+  const shown = groups.map((g) => {
+    const rated = [];
+    for (const k of g.skills) {
+      const r = rating(card.skills?.[k.id], today);
+      if (r) rated.push({ id: k.id, name: k.name, rating: r });
+      else if (!k.archived) unrated.push(k.name);
+    }
+    const was = mean(g.skills.map((k) => ratingAt(card.skills?.[k.id]?.a ?? [], then)).filter(Boolean).map((r) => r.score));
+    const now = mean(rated.map((k) => k.rating.score));
+    return { id: g.id, name: g.name, mean: now, delta: now !== null && was !== null ? now - was : null, rated };
+  }).filter((g) => g.rated.length);
+  // A rated Skill the framework doesn't name can't be resolved: shown, as the marker.
+  const known = new Set(groups.flatMap((g) => g.skills.map((k) => k.id)));
+  const unknown = Object.keys(card.skills ?? {}).filter((id) => !known.has(id))
+    .map((id) => ({ id, name: MARK, rating: rating(card.skills[id], today) })).filter((k) => k.rating);
+  if (unknown.length) shown.push({ id: null, name: MARK, mean: mean(unknown.map((k) => k.rating.score)), delta: null, rated: unknown });
+  const all = shown.flatMap((g) => g.rated);
+  const names = (list) => list.map((k) => k.name);
+  const low = Math.min(...all.map((k) => k.rating.score));
+  const high = Math.max(...all.map((k) => k.rating.score));
+  return {
+    groups: shown,
+    unrated,
+    summary: all.length ? {
+      weakest: low <= 3 ? names(all.filter((k) => k.rating.score === low)) : [],
+      strongest: high >= 4 && high > low ? names(all.filter((k) => k.rating.score === high)) : [],
+      falling: names(all.filter((k) => k.rating.trend < 0)),
+    } : null,
+  };
+}
+
+// Scored Tests in date order, as [{id, name, score, date}].
+export function testScores(evidence) {
+  return liveOf(evidence).filter((e) => e.kind === 'test' && e.score != null && e.score !== '' && Number.isFinite(Number(e.score)))
+    .map((e) => ({ id: e.id, name: e.test ?? 'תרץ', score: Number(e.score), date: e.date }))
+    .sort((a, b) => cmp(a.date, b.date) || numeric(a, b));
+}
+
+// The Trainee page: everything it shows, from the card plus `skills` (meta/skills), `preset`,
+// `teams`, the Trainee's live `evidence` and `changes` (null while loading), their `sensitive`
+// records and their Mind page text (`mind`: undefined while loading, null when there is none).
+// `kind` filters the timeline. A Trainee who left is read-only: no Talk chip.
+export function traineePage(card, { skills, preset, teams = [], evidence, changes, sensitive = [], mind, today, talk, kind }) {
+  const left = isActive(card) ? null : card.left ?? { date: null };
+  const days = left ? null : daysSince(card.lastTalk, today);
+  const project = (id) => preset?.projects?.find((p) => p.id === id)?.name ?? MARK;
+  const live = evidence ? evidence.filter((e) => e.retracted === false) : null;
+  const own = (x) => ({ ...x, ...unmasked(x, sensitive) });
+  const items = (k) => (card.items ?? []).filter((i) => i.kind === k).map(own);
+  const notes = [...(card.discipline ?? [])].reverse().map((d) => ({ ...d, treatment: live?.find((e) => e.id === d.id)?.treatment ?? null }));
+  const feed = timeline(evidence, [], { preset, kind });
+  return {
+    id: card.id,
+    name: card.name,
+    left,
+    days,
+    color: left ? null : talkColor(days, talk),
+    evalStage: card.evalStage ?? null,
+    status: statusOf(card),
+    lastTalk: card.lastTalk ?? null,
+    snapshot: card.snapshot ?? null,
+    teams: teams.filter((t) => (t.members ?? []).includes(card.id)).map((t) => `${project(t.project)} · ${t.name}`).sort((a, b) => a.localeCompare(b, 'he')),
+    next: (card.nextTalk?.questions ?? []).map(nextTalkItem),
+    followups: (card.followups ?? []).map(own),
+    mind: mind == null ? mind : mindSections(mind),
+    skills: skillsView(card, { skills, today }),
+    tests: testScores(evidence),
+    items: { improve: items('improve'), keep: items('keep') },
+    discipline: notes,
+    timeline: feed && { ...feed, entries: feed.entries.map((e) => ({ ...e, parts: inlinePersonal(e.text, e.id, sensitive) })) },
+    history: changes ? timeline([], changes, {}).entries : null,
+  };
+}
+
+const statusOf = ({ status: s }) => (s ? { value: s.value, label: STATUS_LABELS[s.value] ?? s.value, by: s.by, reason: s.reason } : null);
+const mean = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);

@@ -37,7 +37,6 @@ test('"בטל" right after an update withdraws that Entry whole: flagged, kept, 
 
   const reply = claude(cwd, 'בטל', { ...session, resume: true });
   console.log(`reply:\n${reply}`);
-  assert.ok(!reply.includes('מאושפזת') && !reply.includes('בבית חולים'), 'no sensitive words in the reply');
   assert.doesNotMatch(reply, /לביטול: 'בטל'/);
   assert.deepEqual(store.readTeam(), before, 'cards as before the update');
 
@@ -50,7 +49,6 @@ test('"בטל" right after an update withdraws that Entry whole: flagged, kept, 
     assert.ok(cut.every((r) => r.retracted === true), `${name}: every record flagged`);
   }
   const kept = store.readTrainee(id['נועה'], { retracted: true });
-  assert.ok(kept.sensitive.some((s) => s.entry === entry.id && s.retracted === true), 'the sensitive part is retracted too');
   assert.equal(kept.entries.find((e) => e.id === entry.id).text, entry.text, 'kept word-for-word');
 });
 

@@ -1,14 +1,14 @@
-**Load:** read, record
+**Load:** read^, record^, assess^, state^, mind^
 
 # Logging an update
 
-Record the message as one Entry cut into Evidence; confirm in one short reply, with no confirmation step first when it clearly concerns known Trainees.
+Record the message as one Entry cut into Evidence, learn from it about each Trainee, and confirm in one short reply. No confirmation step first when it clearly concerns known Trainees. Everything this route needs is loaded here: read no other reference unless a line below names one.
 
 ## Word-for-word
 
 - `text` = the whole message exactly as written: no rewording, shortening, typo fixes, or added/dropped quotes, gershayim, hyphens or spaces ("פאדנס" stays "פאדנס").
-- Every `excerpt` and Follow-up text: character-for-character from `text` (bar the "[פרט אישי — בתיק]" marker).
-- Never invent a score, rating or conclusion. A context-less short note is recorded as is; ask about it, never interpret it.
+- Every `excerpt` and Follow-up text: character-for-character from `text`.
+- Never invent a score, rating or fact. A context-less short note is recorded as is; ask about it, never interpret it.
 
 ## Ask first, record nothing
 
@@ -24,19 +24,19 @@ After the answer, record the original message as the Entry, plus the answer only
 
 ## Steps
 
-1. **Trainees**: match names to the team's cards; a mentioned one gets Evidence only if the text says something about them ("סיכמנו שתשב עם דני": no; "דני עזר לה מאוד": yes).
-2. **Evidence**: one per Trainee per kind (several Tests → one each); `excerpt` = the part about that Trainee for that kind (maybe the whole message). A sentence about several Trainees or the team ("כל הצוות היה מעולה בפאדנס") → that sentence for each Trainee covered.
-3. **Kind** and fields.
-4. **Date** it happened (`YYYY-MM-DD`, default today). Run `date '+%F %A'`; resolve "אתמול", "שלשום", "ביום שני", "בשבוע שעבר ביום ג׳" to the most recent such day, never future ("ביום שני" on a Monday = today).
-5. Cut **sensitive parts**; open/close **Follow-ups**.
-6. **Assessments**: read [assess.md](assess.md) only if some Evidence speaks to a Skill (incl. the Commander's own "הדיבאג של נועה זה 4", a רמ"ת, a correction).
-7. **State**: read [state.md](state.md); write per it items, retirements, a due Status, a confirmed stage, a Snapshot per Trainee with Evidence. Also per such Trainee a `nextTalk`: short Hebrew questions to them ("איך מצאת את הבאג הפעם?") on weak or declining Skills, what just happened, a goal (or a rewritten `talk-question` from a `read-playbook` read this conversation); not an open Follow-up or one this Entry answered; personal at most "איך את מרגישה השבוע?"; never in the reply.
-8. **One `record-entry`** with everything. Refused → fix and retry; ask only if the fix needs the Commander's word.
-9. **Mind**: once `record-entry` succeeded, update each Trainee's Mind page by [mind.md](mind.md) (read it only now).
-10. **Reply** (below); don't repeat the message back.
-11. **A recurring theme with no Skill.** Check every update, with `read-trainee` (6 weeks) of each Trainee with Evidence unless read this turn: a way of working no Skill in `read-cycle` → `skills` names itself (time management, asking for help, presenting…; a Skill you'd stretch to fit doesn't count) that shows up in ≥3 Evidence, this one included → before the Retraction line:
-    `(הצעה) "<theme>" חוזר ב-<N> תיעודים ואין לו מיומנות — להוסיף מיומנות "<name>" ל<Stage or group name>? (כן / לא)`
-    On a yes, read [roster.md](roster.md) § Proposing a new Skill.
+1. **Trainees**: match names to `team`; a mentioned one gets Evidence only if the text says something about them ("סיכמנו שתשב עם דני": no; "דני עזר לה מאוד": yes).
+2. **Context**, in one turn: `read-trainee <tid> --lean --since <6 weeks back>` per Trainee who gets Evidence. Its `card`, `mind` and `evidence` are all you judge from.
+3. **Evidence**: one per Trainee per kind (several Tests → one each); `excerpt` = the part about that Trainee for that kind (maybe the whole message). A sentence about several Trainees or the team ("כל הצוות היה מעולה בפאדנס") → that sentence for each Trainee covered.
+4. **Kind**, fields, and the **date** it happened (`YYYY-MM-DD`, default today: the `Today:` line of the route's boot). "אתמול", "שלשום", "ביום שני", "בשבוע שעבר ביום ג׳" → the most recent such day, never future ("ביום שני" on a Monday = today).
+5. **Follow-ups**: open and close.
+6. **Assessments** (assess.md) on the Skills the Evidence speaks to, the Commander's own scores, a רמ"ת, a correction.
+7. **State** (state.md): items, retirements, a due Status, a confirmed stage; and per Trainee with Evidence a Snapshot and next-Talk lines.
+8. **Mind** (mind.md): a `mind` block per Trainee with Evidence that taught something.
+9. **Alert**: the payload ends with `--- alert`; with the `<tid>` and a 2–3 word theme, the same words each time, when a `דפוסים חוזרים` bullet of theirs reached 3 or more with this Entry.
+10. **One `record-entry`** with everything, planned straight from this turn's snapshot. Refused → fix and retry; ask only if the fix needs the Commander's word.
+11. **Reply** (below); don't repeat the message back.
+
+A way of working that returns in ≥3 Evidence and no Skill in `cycle.skills` names (time management, asking for help, presenting…; a Skill you'd stretch to fit doesn't count) → before the Retraction line: `(הצעה) "<theme>" חוזר ב-<N> תיעודים ואין לו מיומנות — להוסיף מיומנות "<name>" ל<Stage or group name>? (כן / לא)`. On a yes, read [roster.md](roster.md) § Proposing a new Skill.
 
 ## Kinds
 
@@ -46,11 +46,11 @@ After the answer, record the original message as the Entry, plus the answer only
 - `project-observation`: work in a Project (Interpreter, Padens, MZ).
 - `self-assessment`: their form (רמ"ת); a per-Test verdict goes in that `test`'s `self`.
 - `improve-keep`: שיפור / שימור points.
-- `goal` (an aspiration: "מעוניינת בפיקוד"); `background` (prior experience, origin); `note` (anything else).
+- `goal` (an aspiration: "מעוניינת בפיקוד"); `background` (prior experience, origin, family); `note` (anything else).
 - `evaluation-event`: רף מקס, רף רמד, רף מפקד היחידה, הדחה: entering, moving, a talk within, leaving.
 - `clarification`: a correction or added detail (Corrections).
 
-### Tests (preset from `read-cycle`)
+### Tests (preset from `cycle`)
 
 - **Name** ("פוב", "fov", "FOV"): match name or alias ignoring case and spacing; record canonical `name` and its `subject`.
 - **Number** ("תרץ 1", "תרץ 2 באופ"): Subject named → its Test with that `number`. Else week = whole weeks from `cycle.start` to the Evidence date + 1; exactly one Subject in that week's `schedule` with that Test number → it; else ask ("תרץ 1 של תבי (BaseCalculator) או של OOP (City)?").
@@ -63,46 +63,35 @@ To check later: "סיכמנו ש…", "לבדוק ש…", "לשיחה הבאה: 
 
 - **Open** on its Evidence (any kind), text = the exact words ("סיכמנו שתשב עם דני על זה").
 - **Close** (card `followups` id in that Trainee's new Evidence `closes`) only when the message clearly settles it.
-- A card Follow-up "[פרט אישי — בתיק]" is sensitive: if the message might settle it, read its words (`read-trainee` → `sensitive`, `record: "followup"`, same id).
-- Open/close by the sensitive part when the opening/closing words are in it, else by the public Evidence.
 
-## Sensitive parts
+## Personal details
 
-Cut out every sentence about the Trainee's:
+Health, family, distress, money, relationships, legal trouble: recorded like anything else, inside the Evidence they were said in, shown to the Commander in full everywhere, and kept in the Mind's `אישי ורקע`. They are what lets the Commander know the person; never soften, hide or skip them.
 
-- `health`: physical or mental health, illness, medication, injury, diagnosis, "לא ישנה בלילות".
-- `family`: divorce, an ill or dying relative, home trouble. Ordinary family background (who the parents and siblings are, their jobs, ages, interests: "אבא מתכנת, אחות בת 17") is not sensitive: it stays in the public Evidence, kind `background`.
-- `distress`: crisis, breakdown, crying, hopelessness, thoughts of quitting life or self-harm.
-- `finances`: money trouble, debts, a second job for the family.
-- `romance`: partner, breakup.
-- `discipline`: legal matters only (trial, police case). Course disciplinary notes (איחור, טלפון, התחצפות…) are public `discipline` Evidence, not a sensitive part.
-
-Not by default: the evaluation process, course matters (hard Test, bug, missed deadline). Unsure → mark it.
-
-- A part: the sentence(s) word-for-word, with `category`; `kind` `note` unless plainly `background`, `goal`, `self-assessment`, `improve-keep` or `evaluation-event`.
-- Talk topics and your own text: "משפחה" or "אישי" at most.
-- **Serious distress** (crisis, hopelessness, talk of self-harm, not functioning): after the Trainee lines, `כדאי לערב גורם מקצועי (קב"ן / ת"ש / מפקד).` Any danger to life: first say to act now via the chain of command and the קב"ן, not wait for the next Talk.
+**Serious distress** (crisis, hopelessness, talk of self-harm, not functioning): after the Trainee lines, `כדאי לערב גורם מקצועי (קב"ן / ת"ש / מפקד).` Any danger to life: first say to act now via the chain of command and the קב"ן, not wait for the next Talk.
 
 ## Corrections
 
-"טעות", "תיקון", "התכוונתי ל…", "זה היה פליים ולא פוב": a `clarification`, `clarifies` = the corrected Evidence (`read-trainee`), excerpt = the correction's words; never edit or re-record the original. A correction of a sensitive record is cut as sensitive too. Unclear which → ask.
+"טעות", "תיקון", "התכוונתי ל…", "זה היה פליים ולא פוב": a `clarification`, `clarifies` = the corrected Evidence (from the lean read; wider if it is older), excerpt = the correction's words; never edit or re-record the original. Unclear which → ask.
 
 ## Reply
 
-Order: per Trainee one line (kind, date, Test and score if given), then its Assessment, Status, stage and item lines; professional-help line; any question (unknown Test, a "לעדכן?"/"לשנות?" proposal, new Skill, or else a Playbook offer); alert line; `לביטול: 'בטל'`.
+Order: per Trainee one line (kind, date, Test and score if given), then its Assessment, Status, stage and item lines, then what you learned (at most two lines); professional-help line; any question (unknown Test, a "לעדכן?"/"לשנות?" proposal, new Skill, or else a Playbook offer); alert line; `לביטול: 'בטל'`.
 
 ```
-נועה — שיחה (30/10). [פרט אישי — בתיק] סומן כרגיש (משפחה) — 'זה לא רגיש' לביטול הסימון. נקודה פתוחה: "סיכמנו שתשב עם דני על זה".
-  יכולות דיבאג 2→3 (הערכה): מצאה לבד את הבאג עם הדפסות — שיחה 30/10
+נועה — שיחה (30/10). נקודה פתוחה: "לבדוק איך היא מסתדרת".
+  יכולות דיבאג 3→2 (הערכה): נתקעת שעה בלי לבקש עזרה — שיחה 30/10
+  דפוס: נתקעת על באג בלי לבקש עזרה — פעם שלישית (21/10, 28/10, 30/10)
+  אישי: ההורים מתגרשים
 דני — תרץ FOV (29/10), ציון 85.
 מאיה — תצפית בפרויקט Padens (30/10).
   עבודת צוות —→4 (הערכה): הובילה את החלוקה למשימות — תצפית Padens 30/10
 קרוקודיל לא בקטלוג התרצים — להוסיף אותו? (באיזה מקצוע?)
-⚠ אור 22 ימים בלי שיחה (אדום) · +2 ב'מה המצב'
+⚠ נועה: נתקעת בלי לבקש עזרה — פעם שלישית
 לביטול: 'בטל'
 ```
 
 - Dates `DD/MM`; a closed Follow-up: "נסגרה: …".
-- Per sensitive part "[פרט אישי — בתיק] סומן כרגיש (<בריאות / משפחה / מצוקה / כספים / זוגיות / משמעת>)", plus once per reply "'זה לא רגיש' לביטול הסימון". Never a word of the part or of a Follow-up it opened ("נקודה פתוחה: [פרט אישי — בתיק]").
+- What you learned: the Mind edits that matter, in the Mind's words: `דפוס:` a pattern new or counted up, `⚠` a contradiction with an earlier record, `אישי:` a new personal fact, `שינוי:` a pattern that broke. Nothing new → no such line.
 - No Advice: only the proposals, the Playbook offer and your own items.
 - Read [playbook.md](playbook.md) § Offering to save only if the update tells of a reusable method that clearly worked and nothing else is asked.

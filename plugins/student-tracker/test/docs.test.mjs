@@ -110,7 +110,7 @@ test('a snapshot reads data-only files with their listed versions, and records w
 
 test('a snapshot refuses to pin a write to a document whose version was not listed', () => {
   const docs = openSnapshot(snapshot({ 'trainees/t-1': {} }));
-  assert.throws(() => docs.batch([{ op: 'set', path: 'trainees/t-1', data: {}, ifVersion: undefined }]), /no version for trainees\/t-1/);
+  assert.throws(() => docs.batch([{ op: 'set', path: 'trainees/t-1', data: {}, ifVersion: undefined }]), /no version in the versions list for: trainees\/t-1/);
 });
 
 test('the versions list takes "<path> <version>" lines or the lines an out_dir read printed', () => {
@@ -137,9 +137,10 @@ test('a snapshot reads only through the reads made: a get that found nothing is 
   assert.equal(docs.get('meta/cycle'), null);
   assert.deepEqual(docs.list('trainees/t-1/items'), []);
   assert.deepEqual(docs.query('sensitive', [['trainee', '==', 't-2']]), [], 'another filter is another read');
-  assert.equal(docs.get('sensitive/e-1-2'), null, 'a query covers its own filter, not a get in its collection');
+  assert.equal(docs.get('sensitive/e-1-2').data.trainee, 't-1', 'a document a query fetched was read');
+  assert.equal(docs.get('sensitive/e-9-9'), null, 'a query covers its own filter, not a get of a document it did not fetch');
   assert.deepEqual(docs.missing(), [
-    getRead('meta/cycle'), listRead('trainees/t-1/items'), queryRead('sensitive', [['trainee', '==', 't-2']]), getRead('sensitive/e-1-2'),
+    getRead('meta/cycle'), listRead('trainees/t-1/items'), queryRead('sensitive', [['trainee', '==', 't-2']]), getRead('sensitive/e-9-9'),
   ]);
   assert.equal(docs.taken('entries/e-2'), false, 'an id probe needs no read');
   assert.equal(docs.missing().length, 4);

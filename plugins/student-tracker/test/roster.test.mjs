@@ -43,7 +43,7 @@ test('updateSettings refuses thresholds that make no sense and unknown settings,
   assert.throws(() => store.updateSettings({ name: ' ' }), /name/);
   assert.throws(() => store.updateSettings({ colour: 'red' }), /unknown setting "colour"/);
   assert.throws(() => store.updateSettings({}), /nothing to change/);
-  assert.deepEqual(store.readCycle().commander.settings.talk, { target: 10, yellow: 10, red: 14 });
+  assert.deepEqual(store.readCycle().commander.settings.talk, { target: 7, yellow: 10, red: 14 });
 });
 
 test('new Talk thresholds move the dashboard circle colours', () => {

@@ -192,7 +192,7 @@ test('items are refused when the Commander\'s are not word-for-word or the kind 
   assert.throws(() => store.recordEntry(retire({ by: 'commander' })), /not an active improve\/keep item/);
 });
 
-test('an item taken from a sensitive part is kept with it and shows on the card as the marker', () => {
+test('an item taken from a sensitive part is kept with it and shows on the card in full', () => {
   const { store, id } = setUp();
   const tid = id['נועה'];
   const TEXT = 'דיברתי עם נועה. היא לא ישנה בגלל המצב בבית, לשמור על קשר עם ההורים.';
@@ -205,10 +205,9 @@ test('an item taken from a sensitive part is kept with it and shows on the card 
     items: [{ trainee: tid, kind: 'keep', text: 'לשמור על קשר עם ההורים', by: 'commander', from: '#2' }],
   });
   const { card, items, sensitive } = store.readTrainee(tid);
-  assert.deepEqual(card.items, [{ id: `${r.entry}-3`, kind: 'keep', text: MARK, by: 'commander', date: '2026-10-30' }]);
+  assert.deepEqual(card.items, [{ id: `${r.entry}-3`, kind: 'keep', text: 'לשמור על קשר עם ההורים', by: 'commander', date: '2026-10-30' }]);
   assert.equal(items.length, 0);
   assert.equal(sensitive.find((s) => s.id === `${r.entry}-3`).record, 'item');
-  assert.ok(!JSON.stringify(store.readTeam()).includes('ההורים'));
   // A Commander item from public Evidence may not quote the sensitive part.
   assert.throws(() => store.recordEntry({
     text: TEXT,
@@ -260,7 +259,7 @@ test('flipping an Evidence moves the improve/keep items taken from it', () => {
   const moved = store.flipSensitive(`${r.entry}-1`, { category: 'other' });
   assert.deepEqual(moved.moved, [`${r.entry}-1`, `${r.entry}-2`]);
   let noa = store.readTrainee(tid);
-  assert.deepEqual([noa.items.length, noa.card.items[0].text], [0, MARK]);
+  assert.deepEqual([noa.items.length, noa.card.items[0].text], [0, 'להגיע בזמן לתרגולים']);
   assert.equal(noa.sensitive.find((s) => s.id === `${r.entry}-2`).record, 'item');
   assert.throws(() => store.flipSensitive(`${r.entry}-2`), /improve\/keep item; flip the Evidence/);
   store.flipSensitive(`${r.entry}-1`);
@@ -287,24 +286,3 @@ test('an Entry interrupted mid-write finishes with its state changes, once', () 
   assert.equal(changes.filter((c) => c.type === 'status').length, 1);
 });
 
-test('text the agent writes for the card may not repeat a sensitive part of the Entry', () => {
-  const { store, id } = setUp();
-  const tid = id['נועה'];
-  const TEXT = 'דיברתי עם נועה על הפרויקט. אמא שלה חולה מאוד.';
-  const entry = (extra) => ({
-    text: TEXT,
-    evidence: [{
-      trainee: tid, kind: 'talk', date: '2026-10-30', excerpt: `דיברתי עם נועה על הפרויקט. ${MARK}`,
-      sensitive: [{ category: 'family', excerpt: 'אמא שלה חולה מאוד.' }],
-    }],
-    ...extra,
-  });
-  const leak = 'מתקשה כי אמא שלה חולה מאוד';
-  assert.throws(() => store.recordEntry(entry({ changes: [{ trainee: tid, type: 'snapshot', text: leak }] })), /sensitive part/);
-  assert.throws(() => store.recordEntry(entry({ changes: [{ trainee: tid, type: 'status', to: 'watch', reason: leak, evidence: ['#1'] }] })), /sensitive part/);
-  assert.throws(() => store.recordEntry(entry({ items: [{ trainee: tid, kind: 'improve', text: leak, by: 'agent', from: '#1' }] })), /sensitive part/);
-  assert.throws(() => store.recordEntry(entry({ assessments: [{ trainee: tid, skill: 'learn.self-awareness', score: 3, author: 'agent', reason: leak, evidence: ['#1'] }] })), /sensitive part/);
-  // Display-safe wording is fine.
-  store.recordEntry(entry({ changes: [{ trainee: tid, type: 'snapshot', text: 'עובדת על הפרויקט; מצב אישי מורכב.' }] }));
-  assert.equal(store.readTrainee(tid).card.snapshot.text, 'עובדת על הפרויקט; מצב אישי מורכב.');
-});

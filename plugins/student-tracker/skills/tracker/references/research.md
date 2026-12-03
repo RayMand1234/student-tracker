@@ -7,7 +7,7 @@
 Queries, built URLs and fetch prompts hold **only** generic words: Skill or theme ("debugging"), setting ("programming bootcamp", "novice programmers") and generic behaviour ("novice programmer changes code randomly instead of isolating the bug"). Never:
 - a Trainee's name or label, or the Commander's, Cycle's or unit's name;
 - any wording from the records;
-- anything from or guessing at a sensitive record (health, family, distress, finances, relationships, discipline). Never research a personal situation.
+- anything from or guessing at a personal matter (health, family, distress, finances, relationships, discipline): the Commander sees these, the web never does. Never research a personal situation.
 
 ## Steps
 
@@ -21,7 +21,7 @@ One round each of reading, searching, fetching; each round's calls in one messag
 6. **2–3 suggestions**, each joining a finding to this Trainee's Evidence: what to do, why the source supports it, which Evidence it fits. No bare source text, nothing unsupported. Skip what was tried without effect or an active item or open Follow-up covers. Drop findings fitting no hypothesis.
 7. Record nothing.
 
-The reply shows nothing sensitive beyond "מצב אישי" (others may be reading). A sensitive record bearing on the focus → research only the learning side, and add: `אם יש מצוקה — זה לגורם מקצועי (קב"ן / גורם רפואי), לא למחקר.`
+A personal matter bearing on the focus → research only the learning side, and add: `אם יש מצוקה — זה לגורם מקצועי (קב"ן / גורם רפואי), לא למחקר.`
 
 ## The reply
 

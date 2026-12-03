@@ -257,7 +257,7 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
 
   // Finishes every Entry, Retraction and hard delete left at `writing` in this store; their ids.
   function finishPending(docs) {
-    const stuck = (key) => docs.list('entries').filter((e) => e.data[key] === 'writing').map((e) => e.id);
+    const stuck = (key) => docs.query('entries', [[key, '==', 'writing']]).map((e) => e.id);
     const writing = stuck('status');
     for (const id of writing) finishEntry(docs, id);
     const retracting = stuck('retraction');
@@ -487,13 +487,26 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
     },
 
     // Retracted records and Entries are left out unless `retracted` asks for them too.
-    readTrainee(tid, { since, retracted = false } = {}) {
+    // `lean`: what a log or brief turn works from, and no more: the card, the Mind page and the
+    // Evidence, each with its sensitive parts back in place and without its bookkeeping fields.
+    readTrainee(tid, { since, retracted = false, lean = false } = {}) {
       const docs = openRead();
       const card = docs.get(`trainees/${tid}`);
       if (!card) throw new StoreError(`unknown Trainee ${tid}`);
       const shown = (x) => retracted || x.retracted === false;
       const sub = (name) => flat(docs.list(`trainees/${tid}/${name}`)).filter(shown);
       const from = (d) => !since || d >= since;
+      if (lean) {
+        const parts = sensitiveOf(docs, tid).filter((x) => x.retracted === false && x.record === 'evidence').sort(byDayThenId);
+        return {
+          card: { id: tid, ...card.data },
+          mind: docs.get(`mind/${tid}`)?.data?.text ?? null,
+          evidence: sub('evidence').filter((e) => from(e.date)).sort(byDayThenId).map(({ entry, trainee, at, retracted: _, excerpt, ...e }) => {
+            const mine = parts.filter((x) => x.in === e.id).map((x) => x.excerpt);
+            return { ...e, excerpt: excerpt.replaceAll(MARK, () => mine.shift() ?? MARK) };
+          }),
+        };
+      }
       return {
         card: { id: tid, ...card.data },
         evidence: sub('evidence').filter((e) => from(e.date)),
@@ -558,7 +571,7 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
     // Entry written as `writing` with its whole plan → one chunk per Trainee → `done`.
     // Child ids are deterministic, so finishing it again never duplicates a record.
     // `insist`: the Commander asked to record about a Trainee who left.
-    recordEntry({ text, evidence = [], assessments = [], items = [], changes = [], insist = false }) {
+    recordEntry({ text, evidence = [], assessments = [], items = [], changes = [], minds = [], alert, insist = false }) {
       const docs = open();
       if (!text) throw new StoreError('Entry text is required');
       const evidenceOf = evidenceFinder(docs);
@@ -724,19 +737,6 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
           data: { entry: id, ...c, at, retracted: false },
         };
       });
-      // What you write yourself for display (reasons, Snapshots, your own items, Talk topics,
-      // next-Talk questions) repeats neither this Entry's sensitive parts nor the Trainee's stored
-      // ones; what this Entry shows in public excerpts is shown anyway.
-      const repeated = repeatsSensitive(text, evidence.flatMap((ev) => (ev.sensitive ?? []).map((p) => p.excerpt)), sensitiveSpans);
-      const leaks = {};
-      const leaksOf = (tid) => (leaks[tid] ??= leaksFor(docs, tid, {
-        also: repeated,
-        shown: children.filter((c) => c.trainee === tid).flatMap((c) => c.data.excerpt.split(MARK)),
-      }));
-      for (const c of children) checkDisplaySafe(c.data.topics ?? [], leaksOf(c.trainee));
-      for (const r of [...judged, ...listed, ...stated]) {
-        checkDisplaySafe([r.data.reason, r.data.by === 'agent' ? r.data.text : null, ...(r.data.questions ?? [])], leaksOf(r.trainee));
-      }
       const all = [...children, ...parts, ...opened, ...judged, ...listed, ...stated];
       const trainees = [...new Set(all.map((c) => c.trainee))];
       const pending = trainees.map((trainee) => ({
@@ -750,12 +750,19 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
         }
       }
 
+      // The Mind edits are checked before anything is written; the pages are no part of the Entry.
+      const pages = minds.map(({ trainee, edits }) => {
+        checkTouched(touched, trainee, 'a Mind edit');
+        const page = editMind(docs.get(`mind/${trainee}`)?.data?.text ?? null, docs.get(`trainees/${trainee}`).data.name, edits);
+        return { trainee, text: page };
+      });
       docs.batch([{
         op: 'create',
         path: `entries/${id}`,
         data: { text, at, status: 'writing', trainees, children: all.map((c) => c.id), retracted: false, pending },
       }]);
       finishEntry(docs, id);
+      for (const { trainee, text: page } of pages) upsert(docs, `mind/${trainee}`, { trainee, text: page, by: 'agent', at });
       return {
         entry: id,
         evidence: children.map((c) => c.id),
@@ -764,6 +771,8 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
         assessments: judged.map((c) => c.id),
         items: listed.map((c) => c.id),
         changes: stated.map((c) => c.id),
+        // `alert`: the reply's one alert, taken with the Entry so the turn sends one plan ({} or {pattern}).
+        ...(alert ? this.takeAlert(alert) : {}),
       };
     },
 
@@ -776,8 +785,6 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
       checkActive(docs, tid, insist);
       const evidenceOf = evidenceFinder(docs);
       const checked = checkAssessments(docs, assessments.map((a) => ({ ...a, trainee: tid })), (ref) => evidenceOf(tid, ref));
-      const leaks = leaksFor(docs, tid);
-      checkDisplaySafe(checked.map((a) => a.reason), leaks);
       const d = now();
       const at = isoWithOffset(d);
       const stamp = stampOf('a', d);
@@ -791,7 +798,6 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
       const talked = [];
       if (nextTalk !== undefined) {
         const questions = checkQuestions(nextTalk);
-        checkDisplaySafe(questions, leaks);
         const id = changeId(docs, tid, d);
         talked.push({ id, path: `trainees/${tid}/changes/${id}`, data: { type: 'nextTalk', entry: null, trainee: tid, questions, by: 'agent', at, retracted: false } });
       }
@@ -818,7 +824,6 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
       if (!docs.get(`trainees/${tid}`)) throw new StoreError(`unknown Trainee ${tid}`);
       checkActive(docs, tid, false);
       const checked = checkQuestions(questions);
-      checkDisplaySafe(checked, leaksFor(docs, tid));
       const { id, card } = writeChangeRecord(docs, tid, { type: 'nextTalk', entry: null, trainee: tid, questions: checked, by: 'agent', at: isoWithOffset(now()), retracted: false });
       return { change: id, card };
     },
@@ -830,7 +835,6 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
       if (!docs.get(`trainees/${tid}`)) throw new StoreError(`unknown Trainee ${tid}`);
       checkActive(docs, tid, false);
       if (typeof text !== 'string' || !text.trim()) throw new StoreError('a Snapshot needs its text');
-      checkDisplaySafe([text.trim()], leaksFor(docs, tid));
       const { id, card } = writeChangeRecord(docs, tid, { type: 'snapshot', entry: null, trainee: tid, text: text.trim(), by: 'agent', at: isoWithOffset(now()), retracted: false });
       return { change: id, card };
     },
@@ -894,7 +898,6 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
           return ref;
         });
         const from = statusMove(docs.get(`trainees/${tid}`).data, to, reason);
-        checkDisplaySafe([reason], leaksFor(docs, tid));
         return writeChange(docs, tid, { type: 'status', from, to, by: 'commander', reason: reason.trim(), evidence: ids, at, retracted: false });
       }
       if (kind === 'rejoin') {
@@ -907,8 +910,7 @@ export function openStore({ dataDir, docs: given, cycles = () => null, pointer: 
       checkDate(date);
       if (date > today()) throw new StoreError(`${date} is in the future; record leaving on the day it happened`);
       if (!LEAVE_HOW.includes(how)) throw new StoreError(`how a Trainee left is one of ${LEAVE_HOW.join(', ')}, got "${how}"`);
-      if (typeof reason !== 'string' || !reason.trim()) throw new StoreError('leaving needs a reason (display-safe: no sensitive detail)');
-      checkDisplaySafe([reason], leaksFor(docs, tid));
+      if (typeof reason !== 'string' || !reason.trim()) throw new StoreError('leaving needs a reason');
       return writeChange(docs, tid, { type: 'left', date, how, reason: reason.trim(), by: 'commander', at, retracted: false });
     },
 
@@ -1673,6 +1675,34 @@ function checkChanges(docs, changes, cite, touched) {
   });
 }
 
+// A Mind page after `edits`, one per line: "+ <section>: <bullet>" adds a bullet (and the section,
+// when new), "- <section>: <start of a bullet>" drops the one bullet that starts so,
+// "= <section>: <text>" sets the section whole. `page` null: a new page for `name`.
+export function editMind(page, name, edits) {
+  const head = [];
+  const sections = new Map();
+  let into = head;
+  for (const line of (page ?? `# ${name}`).split('\n')) {
+    if (line.startsWith('## ')) sections.set(line.slice(3).trim(), (into = []));
+    else if (line.trim()) into.push(line);
+  }
+  for (const edit of edits.map((l) => l.trim()).filter(Boolean)) {
+    const [, op, title, words] = edit.match(/^([+=-])\s*([^:]+?)\s*:\s*(.+)$/) ?? [];
+    if (!op) throw new StoreError(`a Mind edit is "+ <section>: <bullet>", "- <section>: <start of a bullet>" or "= <section>: <text>", got "${edit}"`);
+    const lines = sections.get(title) ?? [];
+    if (op === '+') lines.push(`- ${words}`);
+    if (op === '=') lines.splice(0, lines.length, words);
+    if (op === '-') {
+      const hits = lines.flatMap((l, i) => (l.replace(/^-\s*/, '').startsWith(words) ? [i] : []));
+      if (hits.length !== 1) throw new StoreError(`${hits.length} bullets of "${title}" start with "${words}"; a "-" edit names one of:\n${lines.join('\n')}`);
+      lines.splice(hits[0], 1);
+    }
+    sections.set(title, lines);
+  }
+  const body = [...sections].filter(([, lines]) => lines.length).map(([title, lines]) => `## ${title}\n${lines.join('\n')}`);
+  return [head.join('\n'), ...body].join('\n\n');
+}
+
 // The next-Talk questions (`nextTalk`): two or three, each its own, trimmed.
 function checkQuestions(questions) {
   if (!Array.isArray(questions) || questions.length < 2 || questions.length > 3) {
@@ -1694,15 +1724,6 @@ function repeatsStoredSensitive(docs, tid, shown = []) {
   return repeatsSensitive(publicText, excerpts, []);
 }
 
-// Every text the store writes for display (on the card, or in a record the dashboard reads:
-// reasons, Snapshots, the agent's items, Talk topics, next-Talk questions) is display-safe:
-// refused when it repeats a sensitive record of that Trainee, stored or (`also`) one of the
-// sensitive parts of the Entry it comes with. Paraphrase is the writer's to avoid.
-function checkDisplaySafe(texts, repeats) {
-  for (const t of texts) {
-    if (t && repeats(t)) throw new StoreError(`"${t}" repeats a sensitive part; write it display-safe ("מצב אישי" at most) and cite the sensitive part by id`);
-  }
-}
 const leaksFor = (docs, tid, { also = () => false, shown = [] } = {}) => {
   const stored = repeatsStoredSensitive(docs, tid, shown);
   return (t) => also(t) || stored(t);
@@ -1768,8 +1789,8 @@ function stillOpen(followups, evidence) {
   return followups.filter((f) => f.retracted === false && !closed.has(f.id));
 }
 
-// The card is derived from the Trainee's records alone. It is display-safe: a sensitive Follow-up or
-// improve/keep item shows as MARK.
+// The card is derived from the Trainee's records alone. Nothing is hidden from the Commander: a
+// Follow-up or improve/keep item kept with a sensitive part shows its words.
 function deriveCard({ changes, evidence, followups = [], items = [], assessments = [], sensitive = [] }, prev = {}) {
   const live = (xs) => xs.filter((x) => x.retracted === false);
   const named = live(changes).filter((c) => c.name).sort(byAt).at(-1);
@@ -1778,10 +1799,10 @@ function deriveCard({ changes, evidence, followups = [], items = [], assessments
   const latest = (type) => live(changes).filter((c) => c.type === type).sort(byWritten).at(-1);
   const status = latest('status');
   const retired = new Set(live(changes).filter((c) => c.type === 'retired').map((c) => c.item));
-  const maskedItems = sensitive.filter((s) => s.record === 'item').map((i) => ({ ...i, text: MARK }));
+  const maskedItems = sensitive.filter((s) => s.record === 'item');
   const snapshot = latest('snapshot');
   const nextTalk = latest('nextTalk');
-  const masked = sensitive.filter((s) => s.record === 'followup').map((f) => ({ ...f, text: MARK }));
+  const masked = sensitive.filter((s) => s.record === 'followup');
   const allEvidence = [...evidence, ...sensitive.filter((s) => s.record === 'evidence')];
   // The date of a Talk is not sensitive, even when the whole Talk is.
   const talks = live(allEvidence).filter((e) => e.kind === 'talk').map((e) => e.date).sort();

@@ -19,7 +19,7 @@ Reads the tracker's records through `student-tracker-store` (loaded below); neve
 
 Arguments: `$ARGUMENTS`. A name → that Trainee only; none → every active Trainee. A date → talks from that day; none → the last 14 days (`date +%F`, and 14 days back).
 
-- `read-team` for the Trainees and ids. `read-trainee <tid> --since <day>` for each (all of them when no name, in one message). Keep `evidence` with `kind: talk` only. Records in `sensitive` and the "[פרט אישי — בתיק]" marker are left out by default (say once at the end "השארתי בחוץ פרטים אישיים מ-<name>"); when the Commander asks for the details, put the `sensitive` records of that Talk back where the marker stood. The post is staff-only either way.
+- `read-team` for the Trainees and ids. `read-trainee <tid> --since <day>` for each (all of them when no name, in one message). Keep `evidence` with `kind: talk` only. Herzl is read by other staff, so personal matters (health, family trouble, distress, finances, romance, a legal matter: wherever the Talk's text has them, and any record in `sensitive` or "[פרט אישי — בתיק]" marker of an older Entry) are left out of the post by default (say once at the end "השארתי בחוץ פרטים אישיים מ-<name>"); put them in only when the Commander asks for the details.
 - Evidence cut from one Entry on the same day and Trainee is one Talk: join their texts in order.
 - No Talks → "אין שיחות חדשות לאחר <day>", stop.
 

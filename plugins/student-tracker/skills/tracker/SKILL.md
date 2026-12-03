@@ -25,7 +25,7 @@ Routes marked ★ below need a stronger model than this one: re-rating, online r
 
 The pointer, its backend and the store's core are under **Loaded** at the end. Each step is one turn, its calls sent together.
 
-1. Pick the route (Route below). In one message: `student-tracker-store --data "${CLAUDE_PLUGIN_DATA}" boot <route>` (it prints the route file and the store commands it uses; skip it if Loaded has the route or the route has no file), and `start` as the backend file says.
+1. Pick the route (Route below). In one message: `student-tracker-store --data "${CLAUDE_PLUGIN_DATA}" boot <route>` (it prints today's date, the route file and everything the route uses; skip it if Loaded has the route or the route has no file), and `start` as the backend file says. Never run a turn on calls it doesn't need: no `date`, no second `boot` for a file already printed, no read of a Trainee the message isn't about.
 2. From `start`'s result: no tracking → reply exactly "עוד לא הוקם מעקב — הרץ `/student-tracker:setup`", stop. `setup: in-progress` → "ההקמה לא הושלמה — הרץ שוב `/student-tracker:setup`", stop. `archived: true` → skip the alert; answer questions (recall); anything that would write → "המחזור <cycle> בארכיון — אפשר רק לקרוא ממנו. הרץ `/student-tracker:setup` כדי להתחבר למחזור הנוכחי או לפתוח חדש.", stop. Finishing earlier writes is silent (mention only a failure). `drafts` not empty and this message isn't about them → after the reply's alert line (before `לביטול`), add: `יש <N> טיוטות מהדשבורד שמחכות לרישום — לרשום אותן?`
 3. Follow the route.
 
@@ -42,7 +42,6 @@ One route per message, read through `boot <route>` (the file's name without `.md
 | An update phrased as a question ("נועה עברה את פוב?") | Ask in one line whether to record it; record nothing, no `לביטול`. |
 | An answer to your own question (which Trainee, add a Test, accept a "(הצעה) …", confirm a stage, which Entry, confirm a delete, save to Playbook…) | The reference that asked. |
 | "תדרג מחדש את נועה" | ★ [assess.md](references/assess.md) |
-| "זה לא רגיש", "זה רגיש", "תסתיר את זה" | [sensitive.md](references/sensitive.md) |
 | What is on record ("מה כתבתי על נועה ב-12/10?", "מה הדירוג של נועה בדיבאג?"), this or an archived Cycle ("במחזור הקודם") | [recall.md](references/recall.md) |
 | An update aimed at an archived Cycle ("תוסיף לדני מהמחזור הקודם ש…") | Record nothing: "המחזור <archived> בארכיון — אפשר רק לקרוא ממנו. עדכונים נרשמים במחזור הנוכחי, <cycle>." |
 | "בטל", "תבטל את…", "תמחק לגמרי…" | [retract.md](references/retract.md) |
@@ -56,12 +55,15 @@ One route per message, read through `boot <route>` (the file's name without `.md
 | Playbook: add, edit, retire, hide/unhide, "מה יש לי בפלייבוק?" | [playbook.md](references/playbook.md) |
 | "תבנה/תרענן את ה-Mind" (of a Trainee, or all) | [mind.md](references/mind.md) § Building pages |
 | "תפתח דשבורד", "הדשבורד" | Open the Cycle's page (the backend file says how). |
+| "תעדכן את הדשבורד" (after a plugin update) | Republish the Cycle's page from the plugin (the backend file says how). |
 
 Unsure whether it's an update or a question → ask one short question, record nothing.
 
 ## End
 
-Run [alerts.md](references/alerts.md) before replying (`boot` prints it with the route), except for the brief, team status, research, a reply that only asks and records nothing, and a stop at Start. `לביטול: 'בטל'` ends a reply only when it recorded something.
+The alert line ([alerts.md](references/alerts.md), printed by `boot` with the route) goes on the reply whenever `start --alert` or `record-entry` returned an alert. `לביטול: 'בטל'` ends a reply only when it recorded something.
+
+Personal details (health, family, distress, money, relationships) are the Commander's to see: show them in full in every reply to them. "תסתיר את זה" / "זה רגיש": say in one line that nothing in the tracker is hidden from them any more, and that "בטל" or "תמחק לגמרי" removes a record.
 
 ## Loaded
 

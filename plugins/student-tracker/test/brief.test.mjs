@@ -64,7 +64,7 @@ test('the brief\'s questions outlive a Retraction of the Entry before them', () 
   assert.deepEqual(store.readTrainee(noa).card.nextTalk.questions, ['שאלה חדשה אחת?', 'שאלה חדשה שתיים?']);
 });
 
-test('the brief\'s questions are refused as an Entry\'s are: count, repeats, sensitive words, a Trainee who left', () => {
+test('the brief\'s questions are refused as an Entry\'s are: count, repeats, a Trainee who left; a personal detail is allowed', () => {
   const { store, id } = setUp();
   const noa = id['נועה'];
   const text = 'דיברתי עם נועה על הפרויקט. אמא שלה חולה מאוד בבית חולים.';
@@ -78,9 +78,11 @@ test('the brief\'s questions are refused as an Entry\'s are: count, repeats, sen
   const before = store.readTrainee(noa).card;
   assert.throws(() => store.recordNextTalk(noa, ['רק אחת?']), /two or three/);
   assert.throws(() => store.recordNextTalk(noa, ['אותה?', 'אותה?']), /twice/);
-  assert.throws(() => store.recordNextTalk(noa, ['איך אמא שלה חולה?', 'מה עם הפרויקט?']), /sensitive/);
   assert.throws(() => store.recordNextTalk('t-nobody', ['א?', 'ב?']), /unknown Trainee/);
   assert.deepEqual(store.readTrainee(noa).card, before, 'nothing written');
+
+  // Nothing is hidden from the Commander: a question may name what a sensitive part said.
+  store.recordNextTalk(noa, ['איך אמא שלה חולה מאוד בבית חולים?', 'מה עם הפרויקט?']);
 
   store.updateTrainee(id['דני'], { leave: { date: '2026-10-29', how: 'transfer', reason: 'עבר קורס' } });
   assert.throws(() => store.recordNextTalk(id['דני'], ['א?', 'ב?']), /left/);

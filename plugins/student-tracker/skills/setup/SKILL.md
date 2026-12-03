@@ -64,7 +64,7 @@ If the command arguments already give the Commander's name and the Cycle, don't 
 > 1. איך לקרוא לך?
 > 2. שם/צבע המחזור?
 > 3. התפקיד שלך? (ברירת מחדל: לא צוין)
-> 4. כל כמה ימים שיחה עם כל חניך? (ברירת מחדל: יעד 10 ימים; צהוב אחרי 10, אדום אחרי 14)
+> 4. כל כמה ימים שיחה עם כל חניך? (ברירת מחדל: שיחה אישית כל שבוע — יעד 7 ימים; צהוב אחרי 10, אדום אחרי 14)
 > 5. מתי התחיל המחזור? (ברירת מחדל: היום, <DD/MM>)
 > 6. שמות החניכים (שמות פרטיים בלבד), ומה שתרצה לספר על כל אחד.
 > 7. צוותי פרויקטים, או מיומנויות שתרצה לעקוב אחריהן מעבר לרשימה הקבועה.
@@ -118,7 +118,7 @@ Clear yes ("כן", "מאשר", "יאללה") → step 6. A change or addition �
 Then, on either backend, in this order:
 1. `create-cycle` with the Commander's name, role, Talk values and the start date when given, the Cycle and the Trainees; on a new Cycle also `previous:` = the previous Cycle's address. (The local backend writes the pointer itself.)
 2. Each Course preset change with `update-cycle`, in the order listed; then each extra Skill (`add-skill`); then each Project team (`team`, members by the ids `create-cycle` returned).
-3. Trainee info, if any: one `record-entry` as the log route says (`student-tracker-store --data "${CLAUDE_PLUGIN_DATA}" boot log`; read it, sensitive parts included, before cutting).
+3. Trainee info, if any: one `record-entry` as the log route says (`student-tracker-store --data "${CLAUDE_PLUGIN_DATA}" boot log`; read it before cutting).
 4. New Cycle: `copy-commander-scope` from the previous address, then `archive-cycle` of it. Both safe to rerun.
 5. `finish-setup`, only after everything above went in. Each command runs on its own, in this order.
 6. Artifact backend: check once that `read-team` shows one card per Trainee.
