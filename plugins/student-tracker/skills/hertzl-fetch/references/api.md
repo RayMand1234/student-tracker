@@ -61,7 +61,22 @@ window.H = (() => {
     const r = await fetch('https://interactions.bsmch.net/interactions/staff', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return { status: r.status, body: (await r.text()).slice(0, 300) };
   };
-  return { C, courseName: course.hebrew_name, strip, esc, feed, students, slim, post };
+  // ids = students() ids → per student {id, total, tests: [{node, subject, test, score, criteria: [[name, score]]}]}, graded tests only
+  const grades = async (ids) => {
+    const tree = Object.values(await get('https://forest.bsmch.net/evaluation-trees/courses?coursesIds[]=' + C))[0];
+    const nodes = [];
+    const walk = (n, subject) => { nodes.push({ ...n, subject }); (n.evaluation_tree_nodes || []).forEach(c => walk(c, n.type === 'אוגדן' ? n.name : subject)); };
+    walk(tree, null);
+    return Promise.all(ids.map(async id => {
+      const v = Object.fromEntries((await get('https://grades.bsmch.net/grades/student/' + id)).map(g => [g.nodeId, g.value]));
+      const tests = nodes.filter(n => n.type === 'מופע' && v[n.id] != null).map(n => ({
+        node: n.id, subject: n.subject, test: n.name, score: v[n.id],
+        criteria: (n.evaluation_tree_nodes || []).filter(c => v[c.id] != null).map(c => [c.name, v[c.id]]),
+      }));
+      return { id, total: v[tree.id] ?? null, tests };
+    }));
+  };
+  return { C, courseName: course.hebrew_name, strip, esc, feed, students, slim, post, grades };
 })();
 ({ course: H.courseName });
 ```
@@ -80,4 +95,5 @@ Say which course it is ("הקורס: …") once, so the Commander can catch a wr
 - The shell cannot reach these services (the machine's TLS inspection fails certificate verification), and the bypass flags are not to be used: only the signed-in tab works.
 - To remove a post made by mistake: `DELETE /interactions?interactionsIds[]=<id>` on `interactions.bsmch.net` (verified: 200 with the deleted ids). Only when the Commander asks.
 - `startDate` / `endDate` filter on `occurred_at` (the Talk's day, Israel midnight = the previous day 22:00Z), not on when it was posted: to find recent posts, start a day or two earlier and filter `posted` yourself.
+- Grades (verified live, read-only): `GET grades.bsmch.net/grades/student/<id>` (the `students()` id) → `[{studentId, nodeId, value}]`, one per graded node, no dates and no names. The names come from the course's evaluation tree, `GET forest.bsmch.net/evaluation-trees/courses?coursesIds[]=<C>` → `{<C>: root}` (~1 MB, fetched once in the page). Each node is `{id, name, type, relative_percentage, evaluation_tree_nodes: [children]}`, and its types run `שורש` (the course; its grade is the overall one) → `אוגדן` (a Subject) → `מופע` (one test or Tar, e.g. `תר"ץ 0 - גולדסטאר`) → `קריטריון` (a criterion) → `מקרה בדיקה` (a test case). `H.grades` keeps the `מופע` level with its criteria and drops the test cases. `GET grades.bsmch.net/grades/organizational-unit/<C>` gives only the overall grade per student. API docs: amitais-tool.dev.bsmch.net (`?service=grades`, `core`, `forest`).
 - Herzl's spelling of a Trainee's name can differ from the tracker's (first names were even swapped once). Match by full name; when the tracker has only a first name and several or no Herzl students fit, stop and ask. Never post on a "close" name.
