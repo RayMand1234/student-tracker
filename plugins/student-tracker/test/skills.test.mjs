@@ -39,6 +39,9 @@ test('/hertzl-fetch and /hertzl-post are user-only, share the api recipe, and /h
   assert.doesNotMatch(skill('hertzl-fetch').body, /H\.post/, 'fetch never writes to Herzl');
   assert.match(skill('hertzl-fetch').body, /boot log`$/m, 'fetch records through the tracker\'s logging rules');
   assert.match(skill('hertzl-fetch').body, /`discipline`.*`\+herzl:`|`\+herzl:`/s);
+  assert.match(skill('hertzl-fetch').meta['argument-hint'], /grades/);
+  assert.match(skill('hertzl-fetch').body, /H\.grades\(/);
+  assert.match(api, /const grades = async/);
   assert.match(skill('hertzl-post').body, /boot recall`$/m);
   assert.match(skill('hertzl-post').body, /already posted|כבר ברצל/);
   assert.match(api, /interactions\/staff/);
