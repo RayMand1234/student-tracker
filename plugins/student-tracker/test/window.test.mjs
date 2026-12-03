@@ -1,4 +1,4 @@
-// The Trainee window (click a Talk circle): what the derivation module hands the page.
+// The overview's inline panel (click a Trainee's tile): what the derivation module hands the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ const card = (extra = {}) => ({
 const ev = (id, kind, date, excerpt, extra = {}) => ({ id, kind, date, excerpt, retracted: false, ...extra });
 const view = (c, extra = {}) => traineeWindow(c, { skills: SKILLS, preset: PRESET, teams: [], evidence: [], today: TODAY, talk: TALK, ...extra });
 
-test('the window header takes the Talk circle\'s colour; Snapshot and Status come from the card', () => {
+test('the panel header takes the Talk circle\'s colour; Snapshot and Status come from the card', () => {
   const w = view(card({
     snapshot: { text: 'מתקדמת יפה בדיבאג.', at: '2026-10-29T10:00:00+02:00' },
     status: { value: 'watch', by: 'agent', reason: 'לא הגישה שבוע', at: '2026-10-29T10:00:00+02:00' },
@@ -32,38 +32,28 @@ test('the window header takes the Talk circle\'s colour; Snapshot and Status com
   assert.equal(view(card({ status: { value: 'concern', by: 'agent', reason: 'x', at: '' } })).status.label, 'דורש טיפול');
 });
 
-const group = (w, id) => w.groups.find((g) => g.id === id);
-const sizeOf = (id) => SKILLS.groups.find((g) => g.id === id).skills.length;
-
-test('Skills per Stage: rated ones with their Rating, the rest counted as "ללא תיעוד"; the Interpersonal group last', () => {
+test('the panel Stages: the mean Rating of each group and its weekly means', () => {
   const w = view(card({
     skills: {
       'impl.debugging': { a: [['2026-10-01', 2, 'agent'], ['2026-10-28', 4, 'agent']], n: 2 },
       'inter.teamwork': { a: [['2026-09-01', 3, 'commander']], n: 1 },
     },
-  }));
-  assert.deepEqual(w.groups.map((g) => g.id), ['learn', 'problem', 'plan', 'impl', 'inter']);
-  const impl = group(w, 'impl');
-  assert.equal(impl.rated.length, 1);
-  assert.deepEqual(
-    [impl.rated[0].name, impl.rated[0].rating.score, impl.rated[0].rating.trend, impl.rated[0].rating.n],
-    ['יכולות דיבאג', 4, 1, 2],
-  );
-  assert.equal(impl.unrated, sizeOf('impl') - 1);
-  const inter = group(w, 'inter').rated[0].rating;
-  assert.deepEqual([inter.score, inter.author, inter.stale, inter.n], [3, 'commander', true, 1]);
-  assert.equal(group(w, 'learn').unrated, sizeOf('learn'));
+  }), { start: '2026-09-01' });
+  assert.deepEqual(w.stages.map((g) => g.id), ['learn', 'problem', 'plan', 'impl', 'inter']);
+  assert.deepEqual(w.stages.map((g) => g.mean), [null, null, null, 4, 3]);
 });
 
-test('an archived Skill shows while it has a Rating, and is not counted as missing', () => {
-  const skills = structuredClone(SKILLS);
-  const impl = skills.groups.find((g) => g.id === 'impl').skills;
-  impl[0] = { ...impl[0], archived: true };
-  impl[1] = { ...impl[1], archived: true };
-  const rated = impl[0].id;
-  const w = view(card({ skills: { [rated]: { a: [['2026-10-28', 3, 'agent']], n: 1 } } }), { skills });
-  assert.deepEqual(group(w, 'impl').rated.map((r) => r.id), [rated]);
-  assert.equal(group(w, 'impl').unrated, impl.length - 2);
+test('the panel lists improve and keep items apart and the newest three timeline entries once the Evidence has loaded', () => {
+  const items = [
+    { id: 'i-1', kind: 'improve', text: 'לתכנן על דף', by: 'commander' },
+    { id: 'i-2', kind: 'keep', text: 'שואלת שאלות מדויקות', by: 'agent' },
+  ];
+  const evidence = [1, 2, 3, 4].map((n) => ev(`e-${n}`, 'note', `2026-10-0${n}`, `הערה ${n}`));
+  const changes = [{ id: 'c-1', type: 'status', at: '2026-10-09T10:00:00+03:00', from: 'good', to: 'watch', by: 'agent', retracted: false }];
+  const w = view(card({ items }), { evidence, changes });
+  assert.deepEqual(w.items, { improve: [{ text: 'לתכנן על דף', by: 'commander' }], keep: [{ text: 'שואלת שאלות מדויקות', by: 'agent' }] });
+  assert.deepEqual(w.recent.map((e) => e.id), ['c-1', 'e-4', 'e-3']);
+  assert.equal(view(card(), { evidence: null }).recent, null);
 });
 
 test('details: last Talk, Project teams, the latest goal and background, and the live Evidence count', () => {
@@ -106,7 +96,6 @@ test('"לשיחה הבאה": open Follow-ups word-for-word first, then the sugge
 
 test('ids the page can\'t resolve show as the marker: an unknown Project, a rated Skill the framework lacks', () => {
   const teams = [{ id: 'tm-1', project: 'gone', name: 'צוות', members: ['t-1'] }, { id: 'tm-2', project: 'padens', name: 'בלי חברים' }];
-  const w = view(card({ skills: { 'impl.c-zz99': { a: [['2026-10-28', 3, 'agent']], n: 1 } } }), { teams });
+  const w = view(card(), { teams });
   assert.deepEqual(w.details.teams, [`${MARK} · צוות`]);
-  assert.deepEqual(w.groups.at(-1).rated.map((k) => [k.name, k.rating.score]), [[MARK, 3]]);
 });
