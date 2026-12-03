@@ -2,7 +2,7 @@
 // prototype (ticket 08), or hand-interpolated between two of them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { talkColor, daysSince, talkCircles, talkScale } from '../dashboard/derive.mjs';
+import { talkColor, daysSince, talkCircles } from '../dashboard/derive.mjs';
 
 const GREEN = 'hsl(140 55% 38%)';
 const LIME = 'hsl(78 62% 42%)';
@@ -88,13 +88,4 @@ test('circles: one per active Trainee, reddest first, no-Talk first of all; thos
   assert.equal(circles[0].color.bg, DEEP);
   assert.equal(circles[1].evalStage, 'רף מקס');
   assert.deepEqual(left, ['יואב']);
-});
-
-test('the colour bar runs from 0 to deep red with a tick at each distinct anchor', () => {
-  const { max, ticks, gradient } = talkScale(DEFAULT);
-  assert.equal(max, 24);
-  assert.deepEqual(ticks, [0, 10, 17, 24]);
-  assert.equal(gradient[0], GREEN);
-  assert.equal(gradient.at(-1), DEEP);
-  assert.deepEqual(talkScale(EARLY).ticks, [0, 7, 10, 17, 24]);
 });

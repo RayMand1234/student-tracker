@@ -76,6 +76,7 @@ function logUsage(prompt, done) {
     output: u.output_tokens ?? 0,
     cost: done.total_cost_usd,
     turns: done.num_turns,
+    models: Object.fromEntries(Object.entries(done.modelUsage ?? {}).map(([m, v]) => [m, { in: v.inputTokens, cacheRead: v.cacheReadInputTokens, cacheWrite: v.cacheCreationInputTokens, out: v.outputTokens, cost: v.costUSD }])),
   }) + '\n');
 }
 
@@ -107,7 +108,7 @@ function run(cwd, prompt, session, output) {
       ...(process.env.EVAL_MODEL ? ['--model', process.env.EVAL_MODEL] : []),
     ],
     // An installed copy's bin/ on the inherited PATH would shadow this plugin's CLI.
-    { cwd, encoding: 'utf8', timeout: 600_000, env: { ...process.env, PATH: process.env.PATH.split(':').filter((d) => !d.includes('/plugins/cache/student-tracker/')).join(':') } },
+    { cwd, encoding: 'utf8', timeout: 600_000, env: { ...process.env, PATH: process.env.PATH.split(path.delimiter).filter((d) => !d.replaceAll('\\', '/').includes('/plugins/cache/student-tracker/')).join(path.delimiter) } },
   );
   assert.equal(r.status, 0, `claude exited ${r.status}: ${r.stderr}`);
   return r.stdout;

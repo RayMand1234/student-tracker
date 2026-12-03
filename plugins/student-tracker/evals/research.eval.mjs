@@ -55,7 +55,6 @@ test('research on one Trainee searches the web with nothing about her, cites wha
   assert.match(result, /\(הצעה\)/, 'suggestions marked');
   assert.match(result, /https?:\/\//, 'sources cited with links');
   assert.match(result, /חיפשתי:/, 'the queries are shown');
-  assert.doesNotMatch(result, /אבא|מובטל|כסף/, 'nothing sensitive in the reply');
   assert.doesNotMatch(result, /ADHD|חרדה|דיכאון/, 'no clinical label');
   assert.deepEqual(everything(store), before, 'research is never stored');
 });

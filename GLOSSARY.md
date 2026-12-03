@@ -45,15 +45,15 @@ The Commander withdrawing an Entry recorded by mistake. Everything cut from that
 _Avoid_: "delete", "undo" (nothing is removed).
 
 **Hard delete (מחיקה לצמיתות)**
-Permanently erasing an Entry and everything cut from it, sensitive records included. Only when the Commander explicitly asks, and only after they confirm; never what "בטל" does. Cannot be undone.
+Permanently erasing an Entry and everything cut from it. Only when the Commander explicitly asks, and only after they confirm; never what "בטל" does. Cannot be undone.
 _Avoid_: using it for a Retraction.
 
-**Sensitive Evidence**
-Evidence about health, family trouble (divorce, an ill or dying relative, home trouble; ordinary family background is not sensitive), distress, finances, romantic relationships, or legal matters (trial, police; course discipline is a **Disciplinary note**, not sensitive). Kept in full but never shown on the dashboard, where it appears as "[פרט אישי — בתיק]". The agent marks it; the Commander can flip the mark. When only part of a message is sensitive, that **sensitive part** is cut out of its Evidence into its own Sensitive Evidence, and the public Evidence keeps the rest with the marker in its place.
+**Personal detail (פרט אישי)**
+What the Commander recorded about a Trainee's health, family trouble, distress, finances, romantic relationships or legal matters. Recorded inside the Evidence it was said in and shown to the Commander in full, in chat and on the dashboard: the tracker hides nothing from its own Commander. Kept out only of what leaves the tracker (a Herzl post, a web search, a Playbook item). An earlier version cut such a sentence out as a **sensitive part** and showed "[פרט אישי — בתיק]" in its place; those records stay as stored and are shown back in place.
+_Avoid_: "Sensitive Evidence" for new records; hiding or softening it in a reply to the Commander.
 
 **Disciplinary note (הערת משמעת)**
-Evidence of kind `discipline` about a Trainee, as Herzl (the external course system) records it: a type (איחור, טלפון, התחצפות…), a severity (קל, חמור, חמור מאוד) and optional treatment. An ordinary course record, so public: shown on the dashboard (count, latest, list) and in the Trainee window, and kept on the card. Legal matters (trial, police) are not Disciplinary notes: they stay Sensitive Evidence.
-_Avoid_: calling it sensitive.
+Evidence of kind `discipline` about a Trainee, as Herzl (the external course system) records it: a type (איחור, טלפון, התחצפות…), a severity (קל, חמור, חמור מאוד) and optional treatment. An ordinary course record, so public: shown on the Trainee page, and kept on the card. Legal matters (trial, police) are not Disciplinary notes: they are Personal details.
 
 **Follow-up (נקודה פתוחה)**
 Something to check or raise with a Trainee later, born from any Evidence, open until a later Evidence closes it.
@@ -92,17 +92,18 @@ The Cycle's week-by-week plan of which Subjects run when. Lets an ambiguous refe
 A one-on-one conversation between the Commander and a Trainee, held on a target cadence the Commander sets. A kind of Evidence.
 
 **Mind (מוח)**
-One Hebrew page per Trainee that the agent keeps rewriting as Evidence arrives: strengths, recurring patterns with counts, trend per Subject, personal background, agreements with the Trainee, and open contradictions. The long memory behind the Snapshot (which is only the short "now"). Never Evidence, never shown on the dashboard, and read silently by the brief and Advice; its sensitive lines are the Commander's alone.
+One Hebrew page per Trainee holding what the Commander has learned about the person beyond the single records: character (the agent's reading, marked as such), strengths, recurring patterns with counts and dates, what works with them, trend per Subject, personal background, agreements, and open contradictions. The agent edits it line by line with every Entry. Shown on the Trainee page section by section, and the base of the Brief, Advice and Next-Talk goals. Never Evidence: nothing is derived from it.
 _Avoid_: calling it the Snapshot or the card.
 
-**Next-Talk questions (שאלות לשיחה הבאה)**
-Two or three questions the agent suggests the Commander ask a Trainee in their next Talk, marked "הצעה". They are a form of Advice, kept on the Trainee's card so the dashboard can show them, and replaced whenever that Trainee's records change. They are not Follow-ups; a question becomes a Follow-up only when the Commander adopts it.
+**Next-Talk goals (מטרות לשיחה הבאה)**
+Two or three things the agent suggests the next Talk with a Trainee should achieve, each with one question to ask and the record it rests on; one of them is always about the person, not the course. A form of Advice, kept on the Trainee's card so the dashboard can show them, and replaced whenever that Trainee's records change. They are not Follow-ups; one becomes a Follow-up only when the Commander adopts it.
+_Avoid_: "Next-Talk questions"; a question that would fit any Trainee.
 
 **Brief (הכנה לשיחה)**
-A short reply the Commander reads a minute before a Talk with one Trainee: what changed, what to check, focus points, something to reinforce, opening questions (the same Next-Talk questions the dashboard shows) and personal things worth asking about.
+A short reply the Commander reads a minute before a Talk with one Trainee: what changed, what to check, focus points, something to reinforce, goals for the Talk (the same Next-Talk goals the dashboard shows) and personal things worth asking about.
 
 **Team status (מה המצב)**
-A reply about the whole team: who needs a Talk, who is declining, weaknesses shared across Trainees, and one suggested action for everyone. The dashboard has no team-wide view; this is it.
+A reply about the whole team: who needs a Talk, who is declining, weaknesses shared across Trainees, and one suggested action for everyone. The dashboard's team page shows the Talks side of it.
 
 **Alert (התראה)**
 One line the agent adds to an unrelated reply when something needs the Commander's attention: an overdue Talk, a weakness newly shared by several Trainees, or a pattern repeated 3+ times in one Trainee's records. Each alert at most once a day.
@@ -111,13 +112,14 @@ One line the agent adds to an unrelated reply when something needs the Commander
 A previous Cycle, kept read-only after the Commander starts a new one. Its artifact still opens, with a banner, and the agent can answer questions about it, but nothing new is recorded in it.
 
 **Dashboard (דשבורד)**
-The Cycle's private artifact page. It opens on the Talk circles: one circle per active Trainee, colored from green to red by the days since their last Talk. Clicking a circle opens the Trainee window (a summary), which leads to the Trainee file. A + button in the corner saves a Draft.
+The Cycle's private artifact page. It opens on the team page: how many active Trainees had a Talk in the last seven days and who did not, then one card per Trainee, most overdue first, with their Status, days since the last Talk, Snapshot and leading pattern. A card opens the Trainee page. A + button in the corner saves a Draft.
 
 **Draft (טיוטה)**
 An update the Commander typed or dictated on the dashboard's + button, for when Claude Code isn't at hand (on a phone). It waits in the Cycle's database until the next tracker turn, which offers to record it: each Draft becomes an ordinary Entry, word for word, and is then closed. The only thing the dashboard writes.
 
-**Trainee file (תיק חניך)**
-The full dashboard page for one Trainee: Snapshot, growth and trend charts, improve/keep items, open Follow-ups, every Skill's Rating history and the Evidence timeline. Read-only; changes are made in chat.
+**Trainee page (דף חניך)**
+The dashboard page for one Trainee: Snapshot, Next-Talk goals and open Follow-ups, the Mind section by section, the rated Skills grouped by Stage, Test scores, improve/keep items, Disciplinary notes, and the Evidence timeline with every Personal detail in place. Read-only; changes are made in chat.
+_Avoid_: "Trainee window", "Trainee file" (an earlier version had both).
 
 **Playbook**
 The collection of Playbook items a Commander draws on to help Trainees improve. Made of a shared base that ships with the plugin plus the Commander's own items.

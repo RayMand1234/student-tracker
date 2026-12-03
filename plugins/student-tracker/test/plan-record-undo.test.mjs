@@ -95,7 +95,6 @@ test('record-assessments: Assessments and next-Talk questions outside an Entry, 
   for (const input of [
     `--- assessment ${noa} impl.debugging 4 agent\n+evidence: e-nothing-1\nבדיקה מחדש\n`,
     `--- assessment ${noa} impl.nothing 4 agent\n+evidence: ${pub}\nבדיקה מחדש\n`,
-    `--- assessment ${noa} impl.debugging 4 agent\n+evidence: ${pub}\nאבא שלה בבית חולים\n`,
     `--- assessment t-nobody impl.debugging 4 agent\n+evidence: ${pub}\nבדיקה\n`,
   ]) {
     assertSame(dataDir, 'record-assessments', { input, refuses: true });
@@ -105,10 +104,9 @@ test('record-assessments: Assessments and next-Talk questions outside an Entry, 
 test('record-next-talk and record-snapshot: the change record and card match, and so do their refusals', () => {
   const { dataDir, noa } = withHistory();
   assertSame(dataDir, 'record-next-talk', { input: `--- next-talk ${noa}\nאיך הולך עם הדיבאג?\nמה למדת השבוע?\n` });
-  assertSame(dataDir, 'record-next-talk', { input: `--- next-talk ${noa}\nאיך אבא שלה בבית חולים?\nמה למדת השבוע?\n`, refuses: true });
   assertSame(dataDir, 'record-next-talk', { input: `--- next-talk t-nobody\nאיך הולך?\nמה למדת?\n`, refuses: true });
   assertSame(dataDir, 'record-snapshot', { input: `--- snapshot ${noa}\nמתקדמת יפה בדיבאג.\n` });
-  assertSame(dataDir, 'record-snapshot', { input: `--- snapshot ${noa}\nאבא שלה בבית חולים.\n`, refuses: true });
+  assertSame(dataDir, 'record-snapshot', { input: `--- snapshot ${noa}\nאבא שלה בבית חולים.\n` });
 });
 
 test('record-mind and read-mind: the page is stored whole, replaced on the next write, and both backends refuse alike', () => {

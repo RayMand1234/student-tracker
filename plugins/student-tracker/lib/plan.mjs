@@ -23,6 +23,10 @@ const traineeReads = (tid) => [
 // What team status and alerts are computed from: the cards, the Cycle, its Skills, the Talk settings.
 const STATUS_READS = [listRead('trainees'), getRead('meta/cycle'), getRead('meta/skills'), getRead('commander/settings')];
 
+const ALERT_READS = [...STATUS_READS, getRead('meta/alerts')];
+// The Entries, Retractions and Hard deletes an earlier session left at `writing`.
+const PENDING_READS = ['status', 'retraction', 'deletion'].map((key) => queryRead('entries', [[key, '==', 'writing']]));
+
 const tidOf = (parse) => ({ input }) => parse(input()).trainee;
 const kindOf = (parse) => (input) => Object.keys(parse(input()))[0];
 // Reads of another Cycle: each carries its address as `url`.
@@ -44,9 +48,9 @@ const PLANNED = {
   'record-entry': {
     resume: true,
     reads: ({ input }) => {
-      const { evidence, assessments, items, changes } = parseEntry(input());
+      const { evidence, assessments, items, changes, minds = [], alert } = parseEntry(input());
       const trainees = [...evidence, ...assessments, ...items, ...changes].map((r) => r.trainee);
-      return [...CYCLE_READS, ...[...new Set(trainees)].flatMap(traineeReads)];
+      return [...CYCLE_READS, ...[...new Set(trainees)].flatMap(traineeReads), ...minds.map((m) => getRead(`mind/${m.trainee}`)), ...(alert ? ALERT_READS : [])];
     },
   },
   'record-assessments': { reads: (a) => [getRead('meta/cycle'), getRead('meta/skills'), ...traineeReads(tidOf(parseAssessments)(a))] },
@@ -62,20 +66,21 @@ const PLANNED = {
   },
   'retract-entry': { resume: true, reads: () => [getRead('meta/cycle'), listRead('entries')] },
   'hard-delete': { resume: true, reads: () => [getRead('meta/cycle'), listRead('entries')] },
-  'resume-pending': { reads: () => [getRead('meta/cycle'), listRead('entries')] },
+  'resume-pending': { reads: () => [getRead('meta/cycle'), ...PENDING_READS] },
 
   // Reads, status, Playbook selection and alerts (lean-turns 04). A read plans to no batches; its
   // result is the plan's result. Reads of an archived Cycle are the same reads, sent to its address.
   'read-cycle': { reads: () => [...CYCLE_DOCS(), listRead('playbook'), listRead('teams')] },
   'read-team': { reads: () => [listRead('trainees')] },
-  'read-trainee': { needs: '<tid>', reads: ({ args: [tid] }) => [...traineeReads(tid), listRead('entries')] },
+  // Lean (the log and brief turns): the Mind page with the records, and no Entries.
+  'read-trainee': { needs: '<tid>', reads: ({ args: [tid], lean }) => [...traineeReads(tid), lean ? getRead(`mind/${tid}`) : listRead('entries')] },
   'read-playbook': {
     needs: '<tid>',
     reads: ({ args: [tid] }) => [getRead(`trainees/${tid}`), getRead('meta/skills'), listRead('playbook'), getRead('commander/hides')],
   },
   'read-status': { reads: () => STATUS_READS },
   // Writes `meta/alerts` when an alert is due. A pattern's Trainee is among the cards.
-  'take-alert': { reads: () => [...STATUS_READS, getRead('meta/alerts')] },
+  'take-alert': { reads: () => ALERT_READS },
   // Writes the card when it is out of step with its records. meta/cycle: no write to an archived Cycle.
   'rebuild-card': { needs: '<tid>', reads: ({ args: [tid] }) => [getRead('meta/cycle'), ...traineeReads(tid)] },
 
@@ -117,7 +122,8 @@ const PLANNED = {
 
   // A turn's first step (lean-turns 07): connect, resumePending, readCycle and readTeam over one
   // snapshot, so the turn sends one read message. Reads the pointer for the Cycle's address.
-  start: { pointer: true, reads: () => [...PLANNED['read-cycle'].reads(), listRead('entries'), listRead('trainees'), listRead('inbox')] },
+  // `--alert` takes the reply's alert too, and so reads what was shown today.
+  start: { pointer: true, reads: () => [...PLANNED['read-cycle'].reads(), ...PENDING_READS, listRead('trainees'), listRead('inbox'), getRead('meta/alerts')] },
   // A draft from the dashboard's + button, closed once recorded as an Entry (checked to exist) or dropped.
   'close-draft': {
     needs: '<draft id>',
@@ -171,13 +177,13 @@ function planned(op, { args = [], input } = {}) {
 // `snapshot`: the folder the reads save into; each read then carries it as `out_dir`, a full long path.
 // A read of another Cycle (one with a `url` other than the operation's target) saves into that
 // folder's OTHER subfolder instead: the second snapshot.
-export function readsFor({ op, args = [], input = '', snapshot }) {
+export function readsFor({ op, args = [], input = '', snapshot, lean = false }) {
   const payload = typeof input === 'function' ? input : () => input;
   const entry = planned(op, { args, input: payload });
   const target = entry.target?.({ args, input: payload });
   const seen = new Set();
   const key = (r) => `${r.url ?? ''} ${readKey(r)}`;
-  const reads = entry.reads({ args, input: payload }).filter((r) => !seen.has(key(r)) && seen.add(key(r)));
+  const reads = entry.reads({ args, input: payload, lean }).filter((r) => !seen.has(key(r)) && seen.add(key(r)));
   if (!snapshot) return reads;
   const isOther = ofOtherCycle(target);
   return reads.map((r) => ({ ...r, out_dir: longDir(isOther(r) ? otherSnapshot(snapshot) : snapshot) }));
@@ -221,7 +227,7 @@ function readPointerFile(file) {
 // Cycle: the plan then gives it as `url`, where the batches go.
 // `cycle`: the address the snapshot was read from when it is an archived Cycle (--cycle), as on
 // the local backend: reads run, and every write is refused unless it is the pointer's current.
-export function planOperation({ snapshot, versions, out, op, args = [], input = '', insist = false, since, retracted = false, category, pointer, cycle, now, rand }) {
+export function planOperation({ snapshot, versions, out, op, args = [], input = '', insist = false, since, retracted = false, lean = false, alert = false, category, pointer, cycle, now, rand }) {
   // The payload is read once (it may be stdin), for the manifest and for the operation.
   let text;
   const payload = () => (text ??= typeof input === 'function' ? input() : input);
@@ -241,7 +247,7 @@ export function planOperation({ snapshot, versions, out, op, args = [], input = 
   const toOther = (r) => ({ ...nextPage(list.other, r), out_dir: longDir(otherSnapshot(snapshot)) });
   const toMain = (r) => ({ ...nextPage(list, r), out_dir: longDir(snapshot) });
   // Every read the manifest names is made first; reads it could not foresee are named as the run meets them.
-  const unmade = readsFor({ op, args, input: payload }).filter((r) => !(isOther(r) ? list.other.reads : list.reads).has(readKey(r)));
+  const unmade = readsFor({ op, args, input: payload, lean }).filter((r) => !(isOther(r) ? list.other.reads : list.reads).has(readKey(r)));
   if (unmade.length) throw new MissingReads(unmade.map((r) => (isOther(r) ? toOther(r) : toMain(r))));
   const docs = openSnapshot(snapshot, list.versions, list.reads);
   // The one other Cycle a run may read: the operation's own (`from`), else the first it asks for.
@@ -269,7 +275,7 @@ export function planOperation({ snapshot, versions, out, op, args = [], input = 
   });
   let result;
   try {
-    result = runOperation(store, op, { args, input: payload, insist, since, retracted, category });
+    result = runOperation(store, op, { args, input: payload, insist, since, retracted, lean, alert, category });
   } catch (e) {
     // It ran on documents it never got, so whatever went wrong after that is no answer.
     if (missing().length) throw new MissingReads(missing());
