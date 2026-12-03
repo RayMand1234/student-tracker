@@ -2,18 +2,20 @@
 <!-- No title tag: setup publishes with title "מעקב חניכים · <Cycle>", which the title lookup relies on. -->
 <!-- Source of index.html. Edit this and derive.mjs, then run `npm run build`. -->
 <style>
+/* @inline fonts */
 /* Two views: the overview (a lane of tiles per Status, a tile opens its panel under the lane) and one
    Trainee's page. Quiet paper and ink; colour is spent only on what it measures: days since a Talk,
    a Rating, a Status. */
 :root {
-  --bg: #f2f3ef; --surface: #ffffff; --fg: #1b201c; --muted: #5d665e; --line: #d3d8cd;
+  --bg: #f2f3ef; --surface: #ffffff; --fg: #1b201c; --muted: #4d554e; --line: #d3d8cd;
   --concern: #b3261e; --surface-2: #e8eae3; --accent: #2d5b4e; --accent-ink: #ffffff;
-  --good: #2f8a4a; --watch: #9a6700; --personal: #f3ead8; --personal-ink: #6b4e16;
+  --good: #1f6634; --watch: #7a5100; --personal: #f3ead8; --personal-ink: #6b4e16;
   --r0: #d6d9d1; --r0-ink: #7a8079;
   --r1: #6b0e17; --r2: #c43a2c; --r3: #e6a21a; --r4: #7dc142; --r5: #10bf4c;
   --r1-ink: #ffffff; --r2-ink: #ffffff; --r3-ink: #2a1f05; --r4-ink: #13240a; --r5-ink: #062410;
   --s1: #2a78d6; --cmp: #898781; --grid: #e3e6de; --axis: #c3c8bc;
   --shadow: 0 1px 2px rgb(20 30 20 / .06), 0 4px 16px rgb(20 30 20 / .06);
+  --display: "Secular One", "Segoe UI", "Arial Hebrew", Arial, system-ui, sans-serif;
   --body: "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew", Arial, system-ui, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 }
@@ -257,6 +259,74 @@ body.locked .fab { display: none; }
 .add-list .t { white-space: pre-wrap; overflow-wrap: anywhere; }
 .add-list .w { grid-column: 1; font-size: .74rem; color: var(--muted); }
 .add-list .x { grid-row: 1 / span 2; grid-column: 2; background: none; border: 0; color: var(--muted); cursor: pointer; font: inherit; font-size: .8rem; padding: 2px 4px; }
+
+/* Liquid glass: surfaces are frosted panes over a soft, fixed wash of colour, with a bright top edge
+   and a deep shadow. Colour that measures something stays solid. Solid surfaces when the browser
+   lacks backdrop-filter or the reader asks for less transparency. */
+:root {
+  --glass: rgb(255 255 255 / .42); --glass-hi: rgb(255 255 255 / .66); --glass-edge: rgb(255 255 255 / .7);
+  --glass-rim: rgb(20 40 30 / .08); --glass-blur: blur(22px) saturate(180%);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -1px 0 rgb(255 255 255 / .25), 0 1px 2px rgb(20 40 30 / .06), 0 10px 30px rgb(20 40 30 / .10);
+  --wash-a: rgb(90 195 160 / .40); --wash-b: rgb(110 150 240 / .26); --wash-c: rgb(250 185 110 / .35);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glass: rgb(40 48 44 / .50); --glass-hi: rgb(60 70 65 / .62); --glass-edge: rgb(255 255 255 / .14);
+    --glass-rim: rgb(0 0 0 / .4);
+    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 -1px 0 rgb(255 255 255 / .04), 0 1px 2px rgb(0 0 0 / .3), 0 12px 34px rgb(0 0 0 / .4);
+    --wash-a: rgb(30 140 105 / .55); --wash-b: rgb(50 85 190 / .55); --wash-c: rgb(150 90 40 / .40);
+  }
+}
+:root[data-theme="dark"] {
+  --glass: rgb(40 48 44 / .50); --glass-hi: rgb(60 70 65 / .62); --glass-edge: rgb(255 255 255 / .14);
+  --glass-rim: rgb(0 0 0 / .4);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 -1px 0 rgb(255 255 255 / .04), 0 1px 2px rgb(0 0 0 / .3), 0 12px 34px rgb(0 0 0 / .4);
+  --wash-a: rgb(30 140 105 / .55); --wash-b: rgb(50 85 190 / .55); --wash-c: rgb(150 90 40 / .40);
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(70vmax 55vmax at 85% 0%, var(--wash-a), transparent 70%),
+    radial-gradient(60vmax 50vmax at 5% 45%, var(--wash-b), transparent 70%),
+    radial-gradient(60vmax 45vmax at 75% 100%, var(--wash-c), transparent 70%);
+}
+.panel, .kpi, .tile, .detail, .f-band, .G-tile, .f-stage, .chip, .pbtn, .archived, .add-win, .add-list li, .fab, .add-win textarea {
+  background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+/* The archived notice keeps its dashed edge: it marks a read-only Cycle. */
+.archived { border: 1px dashed var(--muted); }
+.panel, .f-stage, .G-tile, .kpi { border-radius: 22px; }
+.tile, .f-band, .detail { border-radius: 26px; }
+.add-win { border-radius: 28px; background: var(--glass-hi); }
+.kpi { padding: 10px 18px; }
+.tile { transition: background .2s ease, transform .2s ease, box-shadow .2s ease; }
+.tile:hover { background: var(--glass-hi); transform: translateY(-2px); }
+.tile[aria-expanded="true"] { background: var(--glass-hi); border-color: var(--tc); box-shadow: var(--glass-shadow), 0 0 0 3px color-mix(in srgb, var(--tc) 25%, transparent); }
+.detail { border-top: 1px solid var(--glass-edge); background: linear-gradient(color-mix(in srgb, var(--tc) 14%, transparent), transparent 120px), var(--glass); }
+.tile .ci { box-shadow: inset 0 1px 1px rgb(255 255 255 / .5), inset 0 -2px 4px rgb(0 0 0 / .12), 0 4px 12px rgb(0 0 0 / .12); }
+.f-days { box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -8px 20px rgb(0 0 0 / .08); }
+.pbtn.main, .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+.pbtn:hover, .chip:hover { background: var(--glass-hi); }
+.pbtn.main:hover, .chip[aria-pressed="true"]:hover { filter: brightness(1.06); background: var(--accent); }
+.rb, .tests .track, .kind, .btn { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.add-bg { background: rgb(0 0 0 / .25); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.feed li, .G-tbl td, .G-tbl th { border-color: var(--glass-rim); }
+.lane h2::after { display: none; }
+.fab { color: var(--accent); font-weight: 300; }
+.fab:hover { background: var(--glass-hi); }
+#tip { background: var(--glass-hi); color: var(--fg); border: 1px solid var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+@media (prefers-reduced-motion: reduce) { .tile, .tile:hover { transition: none; transform: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass: var(--surface) !important; --glass-hi: var(--surface-2) !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: var(--surface) !important; --glass-hi: var(--surface-2) !important; }
+  body::before { display: none; }
+}
+/* Secular One has one weight: headings, names and big numbers use it, and the browser adds no fake bold. */
+h1, h2, h3, .tile .nm b, .kpi b, .G-tile .val, .f-days b, .tile .ci b { font-family: var(--display); font-synthesis: none; }
 </style>
 
 
