@@ -112,13 +112,13 @@ One line the agent adds to an unrelated reply when something needs the Commander
 A previous Cycle, kept read-only after the Commander starts a new one. Its artifact still opens, with a banner, and the agent can answer questions about it, but nothing new is recorded in it.
 
 **Dashboard (דשבורד)**
-The Cycle's private artifact page. It opens on the team page: how many active Trainees had a Talk in the last seven days and who did not, then one card per Trainee, most overdue first, with their Status, days since the last Talk, Snapshot and leading pattern. A card opens the Trainee page. A + button in the corner saves a Draft.
+The Cycle's private artifact page. It opens on the team page: counts at the top (how many active Trainees had a Talk in the last seven days and who did not, those past the red Talk threshold, those in an evaluation stage, the team's average Rating), then one lane per Status with a tile per Trainee, most overdue first: days since the last Talk, the Skill-group Ratings, the average with its change, and the first Next-Talk goal. A tile opens a panel under its lane (Snapshot, leading pattern, group trends, goals, improve/keep, latest Evidence) with a link to the Trainee page. A + button in the corner saves a Draft.
 
 **Draft (טיוטה)**
 An update the Commander typed or dictated on the dashboard's + button, for when Claude Code isn't at hand (on a phone). It waits in the Cycle's database until the next tracker turn, which offers to record it: each Draft becomes an ordinary Entry, word for word, and is then closed. The only thing the dashboard writes.
 
 **Trainee page (דף חניך)**
-The dashboard page for one Trainee: Snapshot, Next-Talk goals and open Follow-ups, the Mind section by section, the rated Skills grouped by Stage, Test scores, improve/keep items, Disciplinary notes, and the Evidence timeline with every Personal detail in place. Read-only; changes are made in chat.
+The dashboard page for one Trainee: days since the last Talk, Snapshot, the Trainee against the team by week, the weekly Talk rhythm, Next-Talk goals and open Follow-ups, the Mind section by section, the rated Skills grouped by Stage, Test scores, improve/keep items, Disciplinary notes, and the Evidence timeline with every Personal detail in place. Read-only; changes are made in chat.
 _Avoid_: "Trainee window", "Trainee file" (an earlier version had both).
 
 **Playbook**
