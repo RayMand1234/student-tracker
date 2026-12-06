@@ -45,3 +45,26 @@ test('an archived Cycle is shown frozen on the day it was archived; a live one i
   assert.equal(archiveOf({ name: 'הכתומים', archived: false }), null);
   assert.equal(archiveOf(undefined), null);
 });
+
+test('every section of the page is a dropdown, and one button opens or closes them all', () => {
+  assert.match(published, /const sect = \(id, title, teaser, body/);
+  assert.match(published, /data-all="open"/);
+  assert.match(published, /data-all="close"/);
+  // The overview's lanes, the panel and the Trainee page build their sections only through sect().
+  for (const id of ["lane-", "part('next'", "part('skills'", "'f-next'", "'f-skills'", "'f-tests'", "'f-mind'", "'f-tl'"]) assert.ok(published.includes(id), id);
+});
+
+test('the page is built for a phone: no sideways scroll, 44px targets, a 16px base, a show-more timeline', () => {
+  assert.match(published, /html, body \{ overflow-x: clip; \}/);
+  assert.match(published, /\.chip \{ min-height: 44px;/);
+  assert.match(published, /details\.sec > summary \{[^}]*min-height: 56px/);
+  assert.match(published, /\.tile \{[^}]*min-height: 84px/);
+  assert.match(published, /font-size: 16px; line-height: 1\.5;/);
+  assert.match(published, /data-more="1"/);
+  assert.doesNotMatch(published, /overflow-x: auto; overscroll-behavior-x: contain/, 'the lane no longer scrolls sideways');
+});
+
+test('a Trainee with a single test score still gets the tests section on their page', () => {
+  assert.match(published, /const testsSect = \(p\) => \(p\.tests\.length\b/);
+  assert.doesNotMatch(published, /p\.tests\.length < 2/);
+});
