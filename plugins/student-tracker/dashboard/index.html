@@ -228,6 +228,9 @@ details.mini[open] > summary .chev { transform: rotate(180deg); }
 .f-sk:last-child { border-block-end: 0; }
 .f-sk .lbl { grid-area: lbl; }
 .f-sk .sq { grid-area: sq; }
+.f-sk.live { grid-template-areas: "lbl sq" "rng rng" "meta meta"; }
+.f-sk .rng { grid-area: rng; width: 100%; min-height: 44px; accent-color: var(--accent); }
+.f-sk .rs { margin-inline-start: auto; }
 .f-sk .meta { grid-area: meta; display: flex; gap: 10px; align-items: center; font-size: .85rem; color: var(--muted); min-height: 18px; }
 .prev { display: flex; gap: 2px; }
 .prev i { width: 9px; height: 14px; border-radius: 2px; opacity: .6; }
@@ -682,6 +685,9 @@ function skillsView(card, { skills, today }) {
   return {
     groups: shown,
     unrated,
+    // Every Skill in use per Stage with its Rating now (null = unrated): what the manual sliders start from.
+    scale: groups.map((g) => ({ id: g.id, name: g.name, skills: g.skills.filter((k) => !k.archived || card.skills?.[k.id])
+      .map((k) => ({ id: k.id, name: k.name, score: rating(card.skills?.[k.id], today)?.score ?? null })) })),
     coverage: { rated: all.length, total: all.length + unrated.length, stale: all.filter((k) => k.rating.stale).length },
     summary: all.length ? {
       weakest: low <= 3 ? names(all.filter((k) => k.rating.score === low)) : [],
@@ -1130,25 +1136,35 @@ function growthSects(p) {
   return { nums, chart, rhythm };
 }
 
-// Rated Skills only, by Stage: the current Rating, the earlier ones faded beside it (newest nearest),
-// how many Evidence it rests on; the Skills not rated yet counted at the end.
+// Every Skill by Stage, each with a slider (1–5): moving it writes a Commander Rating at once (writeRating).
+// Rated Skills keep the Rating square, the earlier Ratings faded beside it and how many Evidence it rests on.
 function skillsSect(p) {
   const s = p.skills;
-  if (!s.groups.length) {
-    return sect('f-skills', 'מיומנויות לפי שלב', 'עוד אין', `<p class="muted">עוד אין מיומנויות מדורגות. דירוג נוצר כשתיעוד מדבר על מיומנות, או כשאתה קובע אותו בצ'אט.</p>`, { cls: 'f-wide' });
-  }
+  const live = state.ready && !state.failed && state.meta.cycle?.setup === 'done' && !archivedOn() && !p.left;
+  state.rate ??= {};
+  const ratedOf = new Map(s.groups.flatMap((g) => g.rated.map((k) => [k.id, k])));
+  const stageOf = new Map(s.groups.map((g) => [g.id, g]));
+  const row = (g, k, ro) => {
+    const r = ratedOf.get(k.id), key = `${p.id}:${k.id}`;
+    if (state.rate[key] === k.score) delete state.rate[key]; // the card caught up
+    const set = state.rate[key], n = set ?? k.score ?? 3;
+    const earlier = [...(r?.earlier ?? [])].reverse();
+    const sq = set !== undefined ? `<span class="rc r${set}">${set}</span>` : r ? square(r.rating, k.name) : '<span class="rc r0">—</span>';
+    return `<div class="f-sk${ro ? '' : ' live'}" data-tid="${esc(p.id)}" data-skill="${esc(k.id)}" data-key="${esc(key)}" data-score="${k.score ?? ''}" data-text="${esc(`${k.name} (${g.name})`)}" data-who="${esc(p.name)}"><label class="lbl" for="rs-${esc(key)}">${redact(k.name)}</label><span class="sq">${sq}</span>${ro ? '' : `<input type="range" class="rng" id="rs-${esc(key)}" min="1" max="5" step="1" value="${n}" data-rate aria-label="${esc(`דירוג ${k.name}`)}">`}<span class="meta"><span class="prev" role="img" aria-label="${esc(earlier.length ? `דירוגים קודמים: ${earlier.join(', ')}` : 'אין דירוגים קודמים')}">${earlier.map((v) => `<i style="background:${rVar(v)}"></i>`).join('')}</span>${r?.rating.n ? `<span><bdi class="mono">${r.rating.n}</bdi> ${r.rating.n === 1 ? 'תיעוד' : 'תיעודים'}</span>` : ''}<span class="rs" role="status"></span></span></div>`;
+  };
+  const head = (g) => {
+    const m = stageOf.get(g.id);
+    return `<h3><span>${redact(g.name)}</span>${m ? `<span class="mono">${f1(m.mean)} ${trendHtml(m.delta)}</span>` : ''}</h3>`;
+  };
+  const stages = s.scale.map((g) => `<article class="f-stage">${head(g)}${g.skills.map((k) => row(g, k, !live)).join('')}</article>`).join('');
+  // A rated Skill the framework doesn't name can't be set: shown as it is.
+  const odd = s.groups.filter((g) => g.id === null).map((g) => `<article class="f-stage">${head(g)}${g.rated.map((k) => row(g, { id: k.id, name: k.name, score: k.rating.score }, true)).join('')}</article>`).join('');
   const line = (label, names, cls = '') => (names.length ? `<p><span class="muted">${label}</span> <span class="${cls}">${names.map(esc).join(', ')}</span></p>` : '');
   const sum = s.summary ? `<div class="sum">${line('הכי חלש:', s.summary.weakest)}${line('הכי חזק:', s.summary.strongest)}${line('בירידה:', s.summary.falling, 'down')}</div>` : '';
-  const stages = s.groups.map((g) => `<article class="f-stage"><h3><span>${redact(g.name)}</span><span class="mono">${f1(g.mean)} ${trendHtml(g.delta)}</span></h3>
-      ${g.rated.map((k) => {
-    const earlier = [...k.earlier].reverse();
-    return `<div class="f-sk"><span class="lbl">${redact(k.name)}</span><span class="sq">${square(k.rating, k.name)}</span><span class="meta"><span class="prev" role="img" aria-label="${esc(earlier.length ? `דירוגים קודמים: ${earlier.join(', ')}` : 'אין דירוגים קודמים')}">${earlier.map((v) => `<i style="background:${rVar(v)}"></i>`).join('')}</span>${k.rating.n ? `<span><bdi class="mono">${k.rating.n}</bdi> ${k.rating.n === 1 ? 'תיעוד' : 'תיעודים'}</span>` : ''}</span></div>`;
-  }).join('')}
-    </article>`).join('');
-  const rest = s.unrated.length ? det('unrated', `עוד לא דורגו (<span class="num">${s.unrated.length}</span>)`, `<p class="small muted">${s.unrated.map(esc).join(', ')}</p>`) : '';
+  const hint = live ? '<p class="small muted">הזז סליידר כדי לקבוע דירוג (1–5). הוא נשמר מיד כדירוג מפקד, ואפשר לבטל ב-Claude Code ("בטל").</p>' : '';
   const key = det('skills-key', 'מקרא ופירוש', `<div class="col">${LEGEND}<p class="small muted">הריבוע הגדול הוא הדירוג הנוכחי; לידו הדירוגים הקודמים, הכי קרוב הכי חדש, מעומעמים. השינוי ליד שם השלב הוא מול לפני 4 שבועות.</p></div>`);
   const c = s.coverage;
-  return sect('f-skills', 'מיומנויות לפי שלב', `${c.rated} מתוך ${c.total} מדורגות`, `${sum}<div class="f-stages">${stages}</div>${rest}${key}`, { cls: 'f-wide' });
+  return sect('f-skills', 'מיומנויות לפי שלב', `${c.rated} מתוך ${c.total} מדורגות`, `${sum}${hint}<div class="f-stages">${stages}${odd}</div>${key}`, { cls: 'f-wide' });
 }
 
 const testRows = (p) => p.tests.map((t) => `<div class="row" title="${esc(`${t.name}, ${t.score}, ${ddmm(t.date)}`)}">
@@ -1467,16 +1483,65 @@ if (!db) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ui.sheet.hidden) hideSheet(); });
   ui.text.addEventListener('input', fresh);
 
+  const queueDraft = (text) => {
+    const now = new Date();
+    const id = `q-${now.toISOString().replace(/\D/g, '').slice(0, 14)}-${Math.random().toString(36).slice(2, 6)}`;
+    return db.collection('inbox').doc(id).set({ text, at: now.toISOString(), date: localToday(), status: 'new', source: 'dashboard' });
+  };
+
+  // Skill sliders (skillsSect): a settled move writes the Rating; keyboard steps are collapsed, and
+  // writes go one after another so two sliders never patch the card at the same time.
+  const rateTimers = {};
+  let rateChain = Promise.resolve();
+  document.addEventListener('input', (e) => {
+    const r = e.target.closest?.('input[data-rate]');
+    if (!r) return;
+    const row = r.closest('.f-sk'), n = +r.value;
+    state.rate[row.dataset.key] = n;
+    row.querySelector('.sq').innerHTML = `<span class="rc r${n}">${n}</span>`;
+  });
+  const settle = (e) => {
+    const r = e.target.closest?.('input[data-rate]');
+    if (!r) return;
+    const row = r.closest('.f-sk'), n = +r.value, key = row.dataset.key;
+    clearTimeout(rateTimers[key]);
+    if (String(n) === row.dataset.score) return;
+    rateTimers[key] = setTimeout(() => {
+      const rs = row.querySelector('.rs');
+      rs.textContent = 'שומר…';
+      rateChain = rateChain.then(() => writeRating(row, n)).then(() => { row.dataset.score = n; rs.textContent = 'נשמר ✓'; }, () => { rs.textContent = 'נכשל, גע שוב בסליידר'; });
+    }, 500);
+  };
+  document.addEventListener('change', settle);
+  document.addEventListener('pointerup', settle); // an unrated Skill rests on 3: touching it rates it 3
+  // The store's own local-offset timestamp (`2026-12-20T17:15:23+02:00`), so it sorts with the store's.
+  const stamp = (d) => {
+    const z = (n) => String(n).padStart(2, '0'), o = -d.getTimezoneOffset();
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}${o < 0 ? '-' : '+'}${z(Math.floor(Math.abs(o) / 60))}:${z(Math.abs(o) % 60)}`;
+  };
+  // An Entry, its `note` Evidence, the `commander` Assessment, then the card patched like the store
+  // derives it (the next store write rebuilds the card from these records anyway).
+  async function writeRating(row, score) {
+    const { tid, skill, text, who } = row.dataset, now = new Date(), at = stamp(now), date = localToday();
+    const sentence = `${text} של ${who} זה ${score}`;
+    const eid = `e-${date.replaceAll('-', '')}-${at.slice(11, 13)}${at.slice(14, 16)}-${Math.random().toString(36).slice(2, 4)}`;
+    const ev = `${eid}-1`, as = `${eid}-2`;
+    await db.doc(`entries/${eid}`).set({ text: sentence, at, status: 'done', trainees: [tid], children: [ev, as], retracted: false });
+    await db.doc(`trainees/${tid}/evidence/${ev}`).set({ entry: eid, trainee: tid, kind: 'note', date, excerpt: sentence, closes: [], at, retracted: false });
+    await db.doc(`trainees/${tid}/assessments/${as}`).set({ entry: eid, trainee: tid, skill, score, author: 'commander', reason: `המפקד: ${score}`, evidence: [ev], date, at, retracted: false });
+    const card = await db.doc(`trainees/${tid}`).get();
+    const skills = { ...card.data().skills }, cur = skills[skill] ?? { a: [], n: 0 };
+    skills[skill] = { a: [...cur.a, [date, score, 'commander']], n: cur.n + 1 };
+    await db.doc(`trainees/${tid}`).update({ skills });
+  }
   ui.form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = ui.text.value.trim();
     if (!text || saving) return;
     if (dict?.active()) await dict.stop().catch(() => {});
     saving = true; fresh(); say('שומר…');
-    const now = new Date();
-    const id = `q-${now.toISOString().replace(/\D/g, '').slice(0, 14)}-${Math.random().toString(36).slice(2, 6)}`;
     try {
-      await db.collection('inbox').doc(id).set({ text: ui.text.value.trim(), at: now.toISOString(), date: localToday(), status: 'new', source: 'dashboard' });
+      await queueDraft(text);
       ui.text.value = '';
       say('נשמר כטיוטה ✓');
     } catch {

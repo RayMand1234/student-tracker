@@ -265,6 +265,9 @@ export function skillsView(card, { skills, today }) {
   return {
     groups: shown,
     unrated,
+    // Every Skill in use per Stage with its Rating now (null = unrated): what the manual sliders start from.
+    scale: groups.map((g) => ({ id: g.id, name: g.name, skills: g.skills.filter((k) => !k.archived || card.skills?.[k.id])
+      .map((k) => ({ id: k.id, name: k.name, score: rating(card.skills?.[k.id], today)?.score ?? null })) })),
     coverage: { rated: all.length, total: all.length + unrated.length, stale: all.filter((k) => k.rating.stale).length },
     summary: all.length ? {
       weakest: low <= 3 ? names(all.filter((k) => k.rating.score === low)) : [],

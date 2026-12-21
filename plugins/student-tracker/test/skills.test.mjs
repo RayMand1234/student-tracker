@@ -109,6 +109,8 @@ test('/weboneh-fetch is user-only, records through the tracker\'s rules, and its
   assert.doesNotMatch(api, /method:\s*'(POST|PUT|PATCH|DELETE)'/, 'Weboneh is never written to');
   const code = api.match(/```js\n([\s\S]*?)```/)[1];
   assert.doesNotThrow(() => new Function(code), 'the helper block is valid JavaScript');
+  const line = new Function(`${code.match(/^ *const line = .*$/m)[0]} return line;`)();
+  assert.deepEqual(['15:13,15:31', '{"line_number":26,"start_column":13}'].map(line), [15, 26]);
 });
 
 // Each shortcut injects the tracker's instructions (and its route) at load time through `boot`,

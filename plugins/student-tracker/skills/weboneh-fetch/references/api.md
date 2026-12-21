@@ -33,7 +33,9 @@ window.W = (() => {
     return { tar: null, options: ts.map(t => t.name) };
   };
   // a comment as [line, type, severity, text]; the text is the stock text plus the checker's own addition
-  const comment = x => [+x.serialize.split(':')[0], x.comment.type.name, x.comment.severity, (x.comment.text + (x.personalAddition || '')).trim()];
+  // serialize is "line:col,line:col", or JSON with line_number on newer comments
+  const line = s => String(s).startsWith('{') ? JSON.parse(s).line_number : +String(s).split(':')[0];
+  const comment = x => [line(x.serialize), x.comment.type.name, x.comment.severity, (x.comment.text + (x.personalAddition || '')).trim()];
   const day = iso => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Jerusalem' });
   // lists the tar's sources into W.res (all of them, or the one student) without their comments:
   // sid = the student's row in the course (what the tracker mapping keys on), mine = the Commander is its checker
@@ -72,7 +74,7 @@ Say which course it is ("הקורס: …") once, so the Commander can catch a wr
 
 - Tar list: `GET /api/Tars/Cycles/<course id>` → `[{id, tar: {id, name}, deadline, totalSources, doneSources, …}]`. `id` is the tar's instance in this cycle (the number in `/tar/2296`); `tar.id` is the template. Names are uneven (`תרץ 0 - Goldstar`, `תר"ץ 1 - BaseCalculator `): hence `norm`.
 - One tar: `GET /api/Tars/<id>` → `sources[]`, one per student: `{id, student: {user: {first_name, last_name}, organizational_unit (the team), student: {student_number}}, checker, syncer, isStarted, isDone, isPublished, grades, …}`. The source `id` (e.g. 146983) is what the check page opens: `/source/<id>/check`.
-- Comments of one source: `GET /api/Source/<source id>/comments` → `[{id, serialize: "line:col,line:col", personalAddition, isSuggestion, comment: {text, severity: None|Minor|Major, type: {name}, isDeleted}}]`. Shown text = `comment.text` + `personalAddition` (the addition often starts with " - "). Types seen: מימוש, קריאות - תכנות, Best Practice, נקודה חיובית, and **סיכום** = the summary comment (anchored at `1:1`, severity None, its words are all in `personalAddition`). A source may have none.
+- Comments of one source: `GET /api/Source/<source id>/comments` → `[{id, serialize: "line:col,line:col" (newer comments: a JSON string with `line_number`), personalAddition, isSuggestion, comment: {text, severity: None|Minor|Major, type: {name}, isDeleted}}]`. Shown text = `comment.text` + `personalAddition` (the addition often starts with " - "). Types seen: מימוש, קריאות - תכנות, Best Practice, נקודה חיובית, and **סיכום** = the summary comment (anchored at `1:1`, severity None, its words are all in `personalAddition`). A source may have none.
 - `GET /api/Guide/Source` → the Commander's own sources across tars (`id`, `tar.id`, `studentId`, …): `mine` is membership in it. `GET /api/Guide/isCommander` → `true` for a Commander.
 - The code itself: `GET /api/Source/<source id>/Code`. Not fetched by default; `serialize` gives the line.
 - `/api/Source/<source id>/specialComments` and `/api/specialComments/<tar id>` exist and were empty on every source checked; look there only if a comment the Commander expects is missing.
