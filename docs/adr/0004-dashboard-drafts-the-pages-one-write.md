@@ -10,7 +10,7 @@ A Commander away from Claude Code (on a phone) had no way to log an update, alth
 
 ## Consequences
 
-- The dashboard is no longer read-only. Its test now allows writes to `inbox/` only.
+- The dashboard is no longer read-only. Its test allows writes to `inbox/`, and since [0007](0007-dashboard-records-the-commanders-ratings.md) the Rating writes.
 - A Draft keeps its words after it is closed. Retracting the Entry made from it doesn't reopen it.
 - Pages published before this change have no button. Republishing an existing Cycle's page from the new `index.html`, with the `dictation` capability added, gives it one; its data stays.
 - Dictation is offered only in Chromium browser tabs and the Claude desktop app. In Safari and the Claude mobile apps, the phone keyboard's own microphone fills the same box.

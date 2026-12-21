@@ -10,8 +10,17 @@ test('the published page is built from the current sources (run `npm run build`)
   assert.equal(published, buildDashboard());
 });
 
-test('the page never reads raw Entries; the personal records it reads only for the open Trainee', () => {
-  assert.doesNotMatch(published, /['"`]entries['"`/]/);
+// The one record write the page makes: a Commander Rating from the sliders (writeRating).
+const RATING_WRITES = [
+  /db\.doc\(`entries\/\$\{eid\}`\)\.set\(/,
+  /db\.doc\(`trainees\/\$\{tid\}\/evidence\/\$\{ev\}`\)\.set\(/,
+  /db\.doc\(`trainees\/\$\{tid\}\/assessments\/\$\{as\}`\)\.set\(/,
+  /db\.doc\(`trainees\/\$\{tid\}`\)\.update\(\{ skills \}\)/,
+];
+const ratingWrite = (line) => RATING_WRITES.some((re) => re.test(line));
+
+test('the page never reads raw Entries (it only writes the one for a manual Rating); the personal records it reads only for the open Trainee', () => {
+  assert.doesNotMatch(published.split('\n').filter((line) => !ratingWrite(line)).join('\n'), /['"`]entries['"`/]/);
   assert.ok(published.includes("db.collection('sensitive').where('trainee', '==', tid)"));
 });
 
@@ -23,10 +32,11 @@ test('the page has no <title>, so the publish title "מעקב חניכים · <C
   assert.doesNotMatch(published, /<title>/i);
 });
 
-test('the page writes only its drafts (inbox/), never the record itself', () => {
+test('the page writes only its drafts (inbox/) and a manual Rating (writeRating), nothing else of the record', () => {
   const writes = published.split('\n').filter((line) => /\.(set|update|delete|add|acquire)\(/.test(line));
   assert.ok(writes.length, 'the + button saves and deletes drafts');
-  for (const line of writes) assert.match(line, /db\.collection\('inbox'\)/, line.trim());
+  for (const line of writes) assert.ok(/db\.collection\('inbox'\)/.test(line) || ratingWrite(line), line.trim());
+  assert.equal(writes.filter(ratingWrite).length, RATING_WRITES.length, 'the Rating is written as an Entry, Evidence, Assessment and card patch');
 });
 
 test('the + button types a draft anywhere and dictates only where the viewer can', () => {
