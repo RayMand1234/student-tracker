@@ -15,7 +15,7 @@ Reply in Hebrew, short and plain. Say something was recorded only when the store
 
 ## 1. Herzl
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/hertzl-fetch/references/api.md`; follow it for the one tab and `window.H`. Arguments: `$ARGUMENTS`. First word `grades` → follow **Grades** below instead of posts. Otherwise a name → that Trainee only (`taggedUsersIds`); none → everyone; a date → `startDate`. One `H.feed` call for the whole job, `H.slim` each post (it carries `id`, `type`, `day`, `by`, `staff`, `pub`, `updated`, `discipline`), then `H.students()` for the roster. Close the tab when you have the data; nothing below needs Herzl again.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/hertzl-fetch/references/api.md`; follow it for the one tab and `window.H`. Arguments: `$ARGUMENTS`. First word `grades` → follow **Grades** below instead of posts. Otherwise a name → that Trainee only (`taggedUserInOUIds`); none → everyone; a date → `startDate`. One `H.feed` call for the whole job, `H.slim` each post (it carries `id`, `type`, `day`, `by`, `staff`, `pub`, `updated`, `discipline`), then `H.students()` for the roster. Close the tab when you have the data; nothing below needs Herzl again.
 
 ## 2. Which Herzl student is which Trainee
 

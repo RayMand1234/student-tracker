@@ -49,6 +49,41 @@ test('/hertzl-fetch and /hertzl-post are user-only, share the api recipe, and /h
   assert.doesNotMatch(api, /eyJ/, 'no token in the recipe');
 });
 
+test('Herzl helpers: the feed URL, a post\'s derived type and the POST body match the API', async () => {
+  const api = fs.readFileSync(path.join(SKILLS, 'hertzl-fetch/references/api.md'), 'utf8');
+  const code = api.match(/```js\n([\s\S]*?)```/)[1];
+  const calls = [];
+  const fetch = async (url, opts) => {
+    calls.push({ url: String(url), opts });
+    return { ok: true, status: 201, json: async () => [], text: async () => '' };
+  };
+  const token = `x.${Buffer.from(JSON.stringify({ exp: 4e9 })).toString('base64')}.x`;
+  const window = {};
+  // the block ends by reading the browser global H, which only exists in the page
+  const helpers = code.replace(/^\(\{ course: H\.courseName \}\);$/m, '');
+  new Function('window', 'localStorage', 'sessionStorage', 'fetch', helpers)(window, { getItem: () => token }, { getItem: () => '{"id":"C1"}' }, fetch);
+  const { H } = window;
+
+  await H.feed({ taggedUserInOUIds: ['s1'] });
+  const url = new URL(calls[0].url);
+  assert.equal(url.pathname, '/interactions');
+  assert.deepEqual([...url.searchParams], [['courseId', 'C1'], ['limit', '200'], ['offset', '0'], ['isIncludeEntireCourse', 'false'], ['taggedUserInOUIds[]', 's1']]);
+
+  const slim = (x) => H.slim({ interaction_tagged_users: [], ...x });
+  assert.equal(slim({ general_interaction: { type: 'שיחה אישית' } }).type, 'שיחה אישית');
+  assert.equal(slim({ general_interaction: { type: 'אחר' } }).type, 'נקודת מגע');
+  assert.equal(slim({ dismiss_request_interaction: {} }).type, 'בקשת יציאה');
+  const d = slim({ disciplinary_interaction: { violation_type: 'איחור', violation_severity: 'קל', treatment: null } });
+  assert.deepEqual([d.type, d.discipline], ['משמעת', { type: 'איחור', severity: 'קל', treatment: null }]);
+
+  await H.post({ studentId: 's1', day: '2026-11-16', html: '<p>x</p>' });
+  const body = JSON.parse(calls[1].opts.body);
+  assert.deepEqual(body.options, { isEncoded: true });
+  assert.deepEqual(body.interactions[0].tagged_user_in_ou_ids, ['s1']);
+  assert.deepEqual(body.interactions[0].general_interaction, { type: 'שיחה אישית' });
+  assert.equal(body.interactions[0].is_visible_to_students, false);
+});
+
 // Weboneh has its own recipe (a signed-in Chrome tab, bare token header) and reuses Herzl's browser
 // steps. It never writes to Weboneh; it records into the tracker (Evidence, then Ratings and
 // conclusions) under the tracker's own rules, which it loads rather than restates.
