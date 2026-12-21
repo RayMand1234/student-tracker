@@ -29,7 +29,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/hertzl-fetch/references/api.md` and follow it
 
 ## 3. Already there?
 
-Per Trainee with Talks: `H.feed({taggedUsersIds: [id], interactionTypes: ['שיחה אישית'], startDate: <earliest Talk day − 3 days, ISO>})`, `H.slim` each (the post's `staff` text is plain text). A Talk is **already posted** when a Herzl post (by anyone) lies within ±1 day of the Talk's day **and** says about the same thing: the same topics or facts, even if worded differently or shorter. Same day but a different subject is **not** a duplicate (two Talks in a day happen). Decide each Talk as: `יש` (clear match, skip it), `אין` (post it), or `לא בטוח` (a post in the window that might be it): show both texts and ask.
+Per Trainee with Talks: `H.feed({taggedUserInOUIds: [id], startDate: <earliest Talk day − 3 days, ISO>})`, `H.slim` each (the post's `staff` text is plain text) and keep those whose `type` is `שיחה אישית`. A Talk is **already posted** when a Herzl post (by anyone) lies within ±1 day of the Talk's day **and** says about the same thing: the same topics or facts, even if worded differently or shorter. Same day but a different subject is **not** a duplicate (two Talks in a day happen). Decide each Talk as: `יש` (clear match, skip it), `אין` (post it), or `לא בטוח` (a post in the window that might be it): show both texts and ask.
 
 ## 4. Summary
 
